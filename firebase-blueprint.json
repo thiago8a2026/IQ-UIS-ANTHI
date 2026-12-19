@@ -1,0 +1,332 @@
+{
+  "entities": {
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted registry document granting moderator/admin permissions to a Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160,
+          "description": "Verified email address of the administrator."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when admin access was recorded."
+        }
+      },
+      "required": ["email", "createdAt"]
+    },
+    "UserPrivateProfile": {
+      "title": "UserPrivateProfile",
+      "description": "Private student account profile containing PII (email). Strictly restricted to owner or admin.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "semester": {
+          "type": "integer",
+          "description": "Current semester from 1 to 10."
+        },
+        "strongSubjects": {
+          "type": "array",
+          "description": "Up to 12 strong UIS Chemical Engineering subjects."
+        },
+        "bio": {
+          "type": "string",
+          "maxLength": 280
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "displayName", "semester", "strongSubjects", "bio", "createdAt", "updatedAt"]
+    },
+    "PublicProfile": {
+      "title": "PublicProfile",
+      "description": "Non-PII mentor card profile displayed on the community wall.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "semester": {
+          "type": "integer"
+        },
+        "strongSubjects": {
+          "type": "array"
+        },
+        "bio": {
+          "type": "string",
+          "maxLength": 280
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "semester", "strongSubjects", "bio", "createdAt", "updatedAt"]
+    },
+    "Tip": {
+      "title": "Tip",
+      "description": "Student survival tip organized by UIS Chemical Engineering semester and subject.",
+      "type": "object",
+      "properties": {
+        "authorId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "authorSemester": {
+          "type": "integer"
+        },
+        "semester": {
+          "type": "integer"
+        },
+        "subject": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Libro", "Parcial", "Laboratorio", "Estrategia"]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 120
+        },
+        "content": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 1500
+        },
+        "elementTags": {
+          "type": "array"
+        },
+        "helpfulCount": {
+          "type": "integer"
+        },
+        "outdatedCount": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "authorId",
+        "authorName",
+        "authorSemester",
+        "semester",
+        "subject",
+        "category",
+        "title",
+        "content",
+        "elementTags",
+        "helpfulCount",
+        "outdatedCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TipVote": {
+      "title": "TipVote",
+      "description": "Tracks one helpful vote per user on a tip for atomic counter integrity.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "createdAt"]
+    },
+    "TipReport": {
+      "title": "TipReport",
+      "description": "Tracks one outdated report per user on a tip.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "reason": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "reason", "createdAt"]
+    },
+    "ExamResource": {
+      "title": "ExamResource",
+      "description": "Structured exam, quiz, lab guide, or summary link moderated by an admin.",
+      "type": "object",
+      "properties": {
+        "authorId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "semester": {
+          "type": "integer"
+        },
+        "subject": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "period": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[12V]$"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["Parcial", "Quiz", "Guía de lab", "Resumen"]
+        },
+        "solutionStatus": {
+          "type": "string",
+          "enum": ["Solo enunciado", "Resuelto"]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 120
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "externalUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^https://[^\\s]+$"
+        },
+        "elementTags": {
+          "type": "array"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pendiente", "publicado", "rechazado"]
+        },
+        "moderationNote": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "authorId",
+        "authorName",
+        "semester",
+        "subject",
+        "period",
+        "type",
+        "solutionStatus",
+        "title",
+        "description",
+        "externalUrl",
+        "elementTags",
+        "status",
+        "moderationNote",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Administrator registry used for RBAC moderation checks."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserPrivateProfile" },
+      "description": "Private student profiles storing email (owner/admin only)."
+    },
+    "/publicProfiles/{userId}": {
+      "schema": { "$ref": "#/entities/PublicProfile" },
+      "description": "Public non-PII mentor profiles for the IQ-UIS community."
+    },
+    "/tips/{tipId}": {
+      "schema": { "$ref": "#/entities/Tip" },
+      "description": "Public study tips organized by semester and Chemical Engineering subject."
+    },
+    "/tips/{tipId}/votes/{userId}": {
+      "schema": { "$ref": "#/entities/TipVote" },
+      "description": "Per-user helpful vote records paired atomically with tips.helpfulCount."
+    },
+    "/tips/{tipId}/reports/{userId}": {
+      "schema": { "$ref": "#/entities/TipReport" },
+      "description": "Per-user outdated reports paired atomically with tips.outdatedCount."
+    },
+    "/exams/{examId}": {
+      "schema": { "$ref": "#/entities/ExamResource" },
+      "description": "Structured exam/guide submissions with pendiente -> publicado moderation."
+    }
+  }
+}

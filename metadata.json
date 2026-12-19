@@ -1,0 +1,6 @@
+{
+  "name": "IQ-UIS Lab",
+  "description": "Plataforma académica y PWA para estudiantes de Ingeniería Química de la Universidad Industrial de Santander (UIS) con tabla periódica interactiva, calculadoras de ingeniería y comunidad de mentoría.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

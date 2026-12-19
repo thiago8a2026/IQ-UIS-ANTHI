@@ -1,0 +1,32 @@
+{
+  "id": "/",
+  "name": "IQ UIS — Ingeniería Química UIS",
+  "short_name": "IQ UIS",
+  "description": "Tabla periódica dinámica con fase en vivo, calculadoras por materia y comunidad de mentoría para Ingeniería Química UIS.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#00A859",
+  "background_color": "#0B1120",
+  "lang": "es-CO",
+  "icons": [
+    {
+      "src": "/pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

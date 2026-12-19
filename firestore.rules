@@ -1,0 +1,383 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ------------------------------------------------------------------
+    // Global Hardened Helpers
+    // ------------------------------------------------------------------
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'thiago8a2026@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidSemester(val) {
+      return val is int && val >= 1 && val <= 10;
+    }
+
+    function isValidStringList(list, maxItems, maxItemLen) {
+      return list is list &&
+        list.size() <= maxItems &&
+        (list.size() == 0 || (list[0] is string && list[0].size() >= 1 && list[0].size() <= maxItemLen));
+    }
+
+    // ------------------------------------------------------------------
+    // Validation Blueprints (No existing() or diff() inside helpers)
+    // ------------------------------------------------------------------
+    function isValidAdminRecord(data) {
+      return data.keys().hasAll(['email', 'createdAt']) &&
+        data.keys().hasOnly(['email', 'createdAt']) &&
+        data.email is string && data.email.size() >= 5 && data.email.size() <= 160 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidPrivateUserProfile(data, userId) {
+      return data.uid is string && data.uid == userId && data.uid.size() <= 128 &&
+        data.uid.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.email is string && data.email.size() >= 5 && data.email.size() <= 160 &&
+        data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 80 &&
+        isValidSemester(data.semester) &&
+        isValidStringList(data.strongSubjects, 12, 100) &&
+        data.bio is string && data.bio.size() <= 280 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPublicProfile(data, userId) {
+      return data.uid is string && data.uid == userId && data.uid.size() <= 128 &&
+        data.uid.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 80 &&
+        isValidSemester(data.semester) &&
+        isValidStringList(data.strongSubjects, 12, 100) &&
+        data.bio is string && data.bio.size() <= 280 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidTip(data) {
+      return data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128 &&
+        data.authorId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.authorName is string && data.authorName.size() >= 2 && data.authorName.size() <= 80 &&
+        isValidSemester(data.authorSemester) &&
+        isValidSemester(data.semester) &&
+        data.subject is string && data.subject.size() >= 2 && data.subject.size() <= 100 &&
+        data.category in ['Libro', 'Parcial', 'Laboratorio', 'Estrategia'] &&
+        data.title is string && data.title.size() >= 4 && data.title.size() <= 120 &&
+        data.content is string && data.content.size() >= 10 && data.content.size() <= 1500 &&
+        isValidStringList(data.elementTags, 5, 4) &&
+        data.helpfulCount is int && data.helpfulCount >= 0 &&
+        data.outdatedCount is int && data.outdatedCount >= 0 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidVote(data, userId) {
+      return data.keys().hasAll(['userId', 'createdAt']) &&
+        data.keys().hasOnly(['userId', 'createdAt']) &&
+        data.userId is string && data.userId == userId &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidReport(data, userId) {
+      return data.keys().hasAll(['userId', 'reason', 'createdAt']) &&
+        data.keys().hasOnly(['userId', 'reason', 'createdAt']) &&
+        data.userId is string && data.userId == userId &&
+        data.reason is string && data.reason.size() <= 200 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidExam(data) {
+      return data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128 &&
+        data.authorId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.authorName is string && data.authorName.size() >= 2 && data.authorName.size() <= 80 &&
+        isValidSemester(data.semester) &&
+        data.subject is string && data.subject.size() >= 2 && data.subject.size() <= 100 &&
+        data.period is string && data.period.size() >= 6 && data.period.size() <= 10 &&
+        data.period.matches('^[0-9]{4}-[12V]$') &&
+        data.type in ['Parcial', 'Quiz', 'Guía de lab', 'Resumen'] &&
+        data.solutionStatus in ['Solo enunciado', 'Resuelto'] &&
+        data.title is string && data.title.size() >= 4 && data.title.size() <= 120 &&
+        data.description is string && data.description.size() <= 600 &&
+        data.externalUrl is string && data.externalUrl.size() >= 10 && data.externalUrl.size() <= 500 &&
+        data.externalUrl.matches('^https://[^\\s]+$') &&
+        isValidStringList(data.elementTags, 5, 4) &&
+        data.status in ['pendiente', 'publicado', 'rechazado'] &&
+        data.moderationNote is string && data.moderationNote.size() <= 300 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // ------------------------------------------------------------------
+    // 1. admins/{userId}
+    // ------------------------------------------------------------------
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(userId) && isValidAdminRecord(incoming()) && incoming().createdAt == request.time;
+      allow update: if isAdmin() && isValidId(userId) && isValidAdminRecord(incoming()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['email']);
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    // ------------------------------------------------------------------
+    // 2. users/{userId} (Private PII profile — owner or admin only)
+    // ------------------------------------------------------------------
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isVerifiedUser() && isOwner(userId) && isValidId(userId) &&
+        incoming().keys().hasAll(['uid', 'email', 'displayName', 'semester', 'strongSubjects', 'bio', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['uid', 'email', 'displayName', 'semester', 'strongSubjects', 'bio', 'createdAt', 'updatedAt']) &&
+        isValidPrivateUserProfile(incoming(), userId) &&
+        incoming().email == request.auth.token.email &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser() && isValidId(userId) &&
+        isValidPrivateUserProfile(incoming(), userId) && (
+          isAdmin() || (
+            isOwner(userId) &&
+            incoming().uid == existing().uid &&
+            incoming().email == existing().email &&
+            incoming().createdAt == existing().createdAt &&
+            incoming().updatedAt == request.time &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'semester', 'strongSubjects', 'bio', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isValidId(userId) && (isOwner(userId) || isAdmin());
+    }
+
+    // ------------------------------------------------------------------
+    // 3. publicProfiles/{userId} (Non-PII mentor cards)
+    // ------------------------------------------------------------------
+    match /publicProfiles/{userId} {
+      allow get: if isValidId(userId);
+      allow list: if resource.data.semester >= 1 && resource.data.semester <= 10;
+
+      allow create: if isVerifiedUser() && isOwner(userId) && isValidId(userId) &&
+        incoming().keys().hasAll(['uid', 'displayName', 'semester', 'strongSubjects', 'bio', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['uid', 'displayName', 'semester', 'strongSubjects', 'bio', 'createdAt', 'updatedAt']) &&
+        isValidPublicProfile(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser() && isValidId(userId) &&
+        isValidPublicProfile(incoming(), userId) && (
+          isAdmin() || (
+            isOwner(userId) &&
+            incoming().uid == existing().uid &&
+            incoming().createdAt == existing().createdAt &&
+            incoming().updatedAt == request.time &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'semester', 'strongSubjects', 'bio', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isValidId(userId) && (isOwner(userId) || isAdmin());
+    }
+
+    // ------------------------------------------------------------------
+    // 4. tips/{tipId} and interaction subcollections (votes, reports)
+    // ------------------------------------------------------------------
+    match /tips/{tipId} {
+      allow get: if isValidId(tipId);
+      allow list: if resource.data.semester >= 1 && resource.data.semester <= 10;
+
+      allow create: if isVerifiedUser() && isValidId(tipId) &&
+        incoming().keys().hasAll([
+          'authorId', 'authorName', 'authorSemester', 'semester', 'subject',
+          'category', 'title', 'content', 'elementTags', 'helpfulCount',
+          'outdatedCount', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'authorId', 'authorName', 'authorSemester', 'semester', 'subject',
+          'category', 'title', 'content', 'elementTags', 'helpfulCount',
+          'outdatedCount', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidTip(incoming()) &&
+        incoming().authorId == request.auth.uid &&
+        incoming().helpfulCount == 0 &&
+        incoming().outdatedCount == 0 &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser() && isValidId(tipId) && isValidTip(incoming()) && (
+        isAdmin() ||
+        (
+          existing().authorId == request.auth.uid &&
+          incoming().authorId == existing().authorId &&
+          incoming().helpfulCount == existing().helpfulCount &&
+          incoming().outdatedCount == existing().outdatedCount &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'authorName', 'authorSemester', 'semester', 'subject',
+            'category', 'title', 'content', 'elementTags', 'updatedAt'
+          ])
+        ) ||
+        (
+          incoming().authorId == existing().authorId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().helpfulCount == existing().helpfulCount + 1 &&
+          incoming().outdatedCount == existing().outdatedCount &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['helpfulCount', 'updatedAt']) &&
+          !exists(/databases/$(database)/documents/tips/$(tipId)/votes/$(request.auth.uid)) &&
+          existsAfter(/databases/$(database)/documents/tips/$(tipId)/votes/$(request.auth.uid))
+        ) ||
+        (
+          incoming().authorId == existing().authorId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          existing().helpfulCount >= 1 &&
+          incoming().helpfulCount == existing().helpfulCount - 1 &&
+          incoming().outdatedCount == existing().outdatedCount &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['helpfulCount', 'updatedAt']) &&
+          exists(/databases/$(database)/documents/tips/$(tipId)/votes/$(request.auth.uid)) &&
+          !existsAfter(/databases/$(database)/documents/tips/$(tipId)/votes/$(request.auth.uid))
+        ) ||
+        (
+          incoming().authorId == existing().authorId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().outdatedCount == existing().outdatedCount + 1 &&
+          incoming().helpfulCount == existing().helpfulCount &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['outdatedCount', 'updatedAt']) &&
+          !exists(/databases/$(database)/documents/tips/$(tipId)/reports/$(request.auth.uid)) &&
+          existsAfter(/databases/$(database)/documents/tips/$(tipId)/reports/$(request.auth.uid))
+        )
+      );
+
+      allow delete: if isValidId(tipId) && isVerifiedUser() && (
+        existing().authorId == request.auth.uid || isAdmin()
+      );
+
+      match /votes/{userId} {
+        allow get: if isValidId(tipId) && isValidId(userId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(tipId) && isSignedIn() && resource.data.userId == request.auth.uid;
+        allow create: if isVerifiedUser() && isValidId(tipId) && isValidId(userId) && isOwner(userId) &&
+          exists(/databases/$(database)/documents/tips/$(tipId)) &&
+          isValidVote(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          getAfter(/databases/$(database)/documents/tips/$(tipId)).data.helpfulCount ==
+            get(/databases/$(database)/documents/tips/$(tipId)).data.helpfulCount + 1;
+        allow update: if false;
+        allow delete: if isVerifiedUser() && isValidId(tipId) && isValidId(userId) && isOwner(userId) &&
+          exists(/databases/$(database)/documents/tips/$(tipId)) &&
+          getAfter(/databases/$(database)/documents/tips/$(tipId)).data.helpfulCount ==
+            get(/databases/$(database)/documents/tips/$(tipId)).data.helpfulCount - 1;
+      }
+
+      match /reports/{userId} {
+        allow get: if isValidId(tipId) && isValidId(userId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(tipId) && isAdmin();
+        allow create: if isVerifiedUser() && isValidId(tipId) && isValidId(userId) && isOwner(userId) &&
+          exists(/databases/$(database)/documents/tips/$(tipId)) &&
+          isValidReport(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          getAfter(/databases/$(database)/documents/tips/$(tipId)).data.outdatedCount ==
+            get(/databases/$(database)/documents/tips/$(tipId)).data.outdatedCount + 1;
+        allow update: if false;
+        allow delete: if isAdmin() && isValidId(tipId) && isValidId(userId);
+      }
+    }
+
+    // ------------------------------------------------------------------
+    // 5. exams/{examId} (Moderated: pendiente -> publicado / rechazado)
+    // ------------------------------------------------------------------
+    match /exams/{examId} {
+      allow get: if isValidId(examId) && (
+        existing().status == 'publicado' ||
+        isAdmin() ||
+        (isSignedIn() && existing().authorId == request.auth.uid)
+      );
+
+      allow list: if resource.data.status == 'publicado' ||
+        isAdmin() ||
+        (isSignedIn() && resource.data.authorId == request.auth.uid);
+
+      allow create: if isVerifiedUser() && isValidId(examId) &&
+        incoming().keys().hasAll([
+          'authorId', 'authorName', 'semester', 'subject', 'period',
+          'type', 'solutionStatus', 'title', 'description', 'externalUrl',
+          'elementTags', 'status', 'moderationNote', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'authorId', 'authorName', 'semester', 'subject', 'period',
+          'type', 'solutionStatus', 'title', 'description', 'externalUrl',
+          'elementTags', 'status', 'moderationNote', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidExam(incoming()) &&
+        incoming().authorId == request.auth.uid &&
+        incoming().status == 'pendiente' &&
+        incoming().moderationNote == '' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser() && isValidId(examId) && isValidExam(incoming()) && (
+        (
+          isAdmin() &&
+          incoming().authorId == existing().authorId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'semester', 'subject', 'period', 'type', 'solutionStatus',
+            'title', 'description', 'externalUrl', 'elementTags',
+            'status', 'moderationNote', 'updatedAt'
+          ])
+        ) ||
+        (
+          existing().authorId == request.auth.uid &&
+          existing().status == 'pendiente' &&
+          incoming().authorId == existing().authorId &&
+          incoming().status == 'pendiente' &&
+          incoming().moderationNote == existing().moderationNote &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'authorName', 'semester', 'subject', 'period', 'type',
+            'solutionStatus', 'title', 'description', 'externalUrl',
+            'elementTags', 'updatedAt'
+          ])
+        )
+      );
+
+      allow delete: if isValidId(examId) && isVerifiedUser() && (
+        isAdmin() ||
+        (existing().authorId == request.auth.uid && existing().status == 'pendiente')
+      );
+    }
+  }
+}
