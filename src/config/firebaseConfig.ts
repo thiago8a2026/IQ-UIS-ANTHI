@@ -115,5 +115,9 @@ export async function testConnection(): Promise<boolean> {
 }
 
 if (isFirebaseConfigured) {
-  void testConnection();
+  try {
+    void testConnection().catch(() => false);
+  } catch {
+    // Prevent unhandled startup errors if network/Firebase fails
+  }
 }
