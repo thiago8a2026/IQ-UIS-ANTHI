@@ -5,8 +5,11 @@ import path from 'path';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
+const BASE_PATH = '/IQ-UIS-ANTHI/';
+
 export default defineConfig(() => {
   return {
+    base: BASE_PATH,
     plugins: [
       react(),
       tailwindcss(),
@@ -22,31 +25,31 @@ export default defineConfig(() => {
           'pwa-maskable-512x512.png',
         ],
         manifest: {
-          id: '/',
+          id: BASE_PATH,
           name: 'IQ UIS — Ingeniería Química UIS',
           short_name: 'IQ UIS',
           description: 'Tabla periódica dinámica con fase en vivo, calculadoras por materia y comunidad de mentoría para Ingeniería Química UIS.',
           theme_color: '#00A859',
           background_color: '#0B1120',
           display: 'standalone',
-          start_url: '/',
-          scope: '/',
+          start_url: BASE_PATH,
+          scope: BASE_PATH,
           lang: 'es-CO',
           icons: [
             {
-              src: '/pwa-192x192.png',
+              src: `${BASE_PATH}pwa-192x192.png`,
               sizes: '192x192',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: '/pwa-512x512.png',
+              src: `${BASE_PATH}pwa-512x512.png`,
               sizes: '512x512',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: '/pwa-maskable-512x512.png',
+              src: `${BASE_PATH}pwa-maskable-512x512.png`,
               sizes: '512x512',
               type: 'image/png',
               purpose: 'maskable',
@@ -92,9 +95,6 @@ export default defineConfig(() => {
           type: 'module',
         },
       }),
-      // Copies src/assets into dist/ so root-relative URLs like
-      // "/src/assets/images/..." (e.g. generate_image output) still resolve
-      // in production builds. Do not remove.
       {
         name: 'copy-unbundled-src-assets',
         apply: 'build',
