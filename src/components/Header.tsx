@@ -3,7 +3,10 @@ import {
   BookOpen,
   Calculator,
   FileText,
+  Gamepad2,
+  GraduationCap,
   Grid3X3,
+  LayoutList,
   MessageSquare,
   Moon,
   Search,
@@ -19,9 +22,12 @@ import type { AppTab, ChemicalElement, StudentProfile } from '../types';
 export const NAV_ITEMS: { id: AppTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
   { id: 'tabla', label: 'Tabla Periódica', icon: Grid3X3 },
   { id: 'calculadoras', label: 'Herramientas de Materia', icon: Calculator },
+  { id: 'pensum', label: 'Pensum y Notas', icon: GraduationCap },
+  { id: 'mural', label: 'Mural por Semestre', icon: LayoutList },
   { id: 'comunidad', label: 'Comunidad & Aportes', icon: MessageSquare },
   { id: 'simulador', label: 'Simulador de Nota', icon: BookOpen },
   { id: 'examenes', label: 'Banco de Exámenes', icon: FileText },
+  { id: 'juego', label: 'Reino de la Ciencia', icon: Gamepad2 },
 ];
 
 interface HeaderProps {

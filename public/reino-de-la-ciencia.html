@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Reino de la Ciencia</title>
+<meta name="claude:search" content="Juego educativo de química para celular. El jugador combina elementos de la tabla periódica en un matraz, ve la reacción animada y la estructura molecular, aprende valencia, electronegatividad y enlaces iónicos o covalentes, y va haciendo crecer una aldea de la era de piedra. Inspirado en la idea de reconstruir la civilización con ciencia, como en el anime Dr. Stone.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f4f1ea;--card:#fff;--tx:#1b1f24;--mu:#5d6670;--ac:#1d9e75;--bd:#d9d4c7;--hi:#fff3c4;--sky:#cfe9f7;--gr:#9bc46a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14181c;--card:#1f252b;--tx:#eef1f3;--mu:#9aa5ae;--ac:#3ddc97;--bd:#333c44;--hi:#3a3510;--sky:#1d3447;--gr:#3b5a2a}}
+:root[data-theme="dark"]{--bg:#14181c;--card:#1f252b;--tx:#eef1f3;--mu:#9aa5ae;--ac:#3ddc97;--bd:#333c44;--hi:#3a3510;--sky:#1d3447;--gr:#3b5a2a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;max-width:520px;margin:0 auto;padding:12px}
+h1{font-size:20px;margin:4px 0 8px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px;margin:10px 0}
+.row{display:flex;justify-content:space-between;font-size:13px;color:var(--mu);margin-bottom:4px}
+.vil{background:linear-gradient(var(--sky) 60%,var(--gr) 60%);border-radius:14px;border:1px solid var(--bd);padding:8px}
+.vg{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;text-align:center}
+.vs{font-size:26px;min-height:50px}.vs small{display:block;font-size:9px;color:var(--tx)}
+.vs.pop{animation:pop .8s}@keyframes pop{0%{transform:scale(0)}60%{transform:scale(1.5)}100%{transform:scale(1)}}
+.era{font-weight:700;font-size:13px;margin-bottom:4px}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.el{border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:10px;padding:5px 0;text-align:center;cursor:pointer;font:inherit}
+.el b{display:block;font-size:19px}.el small{display:block;font-size:9px;color:var(--mu)}.el:active{background:var(--hi)}
+.flask{min-height:50px;font-size:26px}sub{font-size:.6em}
+button.b{font:inherit;border:0;border-radius:10px;padding:11px 12px;background:var(--ac);color:#06281c;font-weight:700;cursor:pointer;flex:1}
+button.g{background:transparent;color:var(--tx);border:1px solid var(--bd)}
+.btns{display:flex;gap:8px;margin:8px 0}
+.msg{margin-top:8px;padding:10px;border-radius:10px;background:var(--hi);font-size:14px;line-height:1.45;display:none}
+.swirl{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;padding:24px 0;animation:sw 1.4s ease-in forwards}
+@keyframes sw{0%{transform:rotate(0) scale(1)}70%{transform:rotate(540deg) scale(.5)}100%{transform:rotate(900deg) scale(0);opacity:0}}
+.at{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px}
+.fade{animation:fd .9s}@keyframes fd{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:scale(1)}}
+.big{font-size:48px;text-align:center}.tc{text-align:center}
+.hurt{animation:sh .5s}@keyframes sh{0%,100%{transform:translateX(0)}25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
+.arena{display:flex;justify-content:space-around;align-items:flex-end;text-align:center;background:linear-gradient(var(--sky) 65%,var(--gr) 65%);border-radius:12px;padding:10px 4px}
+.arena>div{flex:1}.arena small{font-size:11px;color:var(--tx)}
+.map{position:relative;display:flex;padding:30px 0 0}
+.map:before{content:'';position:absolute;left:12.5%;right:12.5%;top:60px;height:4px;background:var(--bd)}
+.node{position:relative;width:25%;text-align:center;font-size:10px;line-height:1.2}
+.node i{display:flex;width:44px;height:44px;margin:0 auto 4px;border-radius:50%;background:var(--card);border:3px solid var(--bd);align-items:center;justify-content:center;font-size:22px;font-style:normal}
+.node.on i{border-color:var(--ac)}.node.ok i{background:var(--ac)}.node.lk i{filter:grayscale(1);opacity:.5}
+.dots span{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--bd);margin:3px 1px}.dots span.f{background:var(--ac)}
+#wk{position:absolute;top:0;font-size:26px;transition:left 1.5s;animation:hop 1s infinite}@keyframes hop{50%{transform:translateY(-6px)}}
+</style>
+</head>
+<body>
+<h1>🧪 Reino de la Ciencia</h1>
+<div class="card"><div class="map" id="map"></div></div>
+<div class="vil"><div class="era" id="era"></div><div class="vg" id="vg"></div></div>
+<div class="card"><div class="row"><span id="lv"></span><span id="sc"></span></div></div>
+<div id="game">
+<div class="card"><b id="mt"></b><div id="ms" style="font-size:14px;margin-top:4px"></div></div>
+<div class="grid" id="tbl"></div>
+<div class="card"><div class="row"><span>Matraz</span><span id="zs"></span></div><div class="flask" id="fl"></div></div>
+<div class="btns"><button class="b g" onclick="undo()">↩ Quitar</button><button class="b g" id="mb" onclick="cm()">×1</button><button class="b g" onclick="hint()">💡 Pista (-3)</button><button class="b" onclick="mix()">⚗️ Mezclar</button></div>
+<div class="msg" id="mg"></div>
+</div>
+<div id="out" class="card" style="display:none"></div>
+<script>
+var EL={H:[1,2.20,'Hidrógeno',1,'#dfe6ea'],C:[6,2.55,'Carbono',4,'#4b5563'],N:[7,3.04,'Nitrógeno',5,'#3b6fd9'],O:[8,3.44,'Oxígeno',6,'#e5483c'],Na:[11,.93,'Sodio',1,'#8a5cf6'],Si:[14,1.90,'Silicio',4,'#b8863b'],Cl:[17,3.16,'Cloro',7,'#2fb344'],K:[19,.82,'Potasio',1,'#b05cd6'],Ca:[20,1.00,'Calcio',2,'#e0951a'],Mg:[12,1.31,'Magnesio',2,'#6b8e23'],S:[16,2.58,'Azufre',6,'#d4b800']};
+var M=[
+{n:'Agua',f:{H:2,O:1},b:'c',e:'💧',v:'⛲',vl:'Pozo',s:'Tienes sed y el río está sucio. Fabrica la molécula de la vida.',x:'El O tiene 6 e⁻ de valencia y le faltan 2 para el octeto; cada H aporta 1. Por eso 2 H por cada O.',u:'Beber, cocinar y disolver casi todo.',
+ mol:{a:[['O',100,38],['H',58,88],['H',142,88]],b:[[0,1,1],[0,2,1]]}},
+{n:'Sal',f:{Na:1,Cl:1},b:'i',e:'🧂',v:'🥩',vl:'Ahumadero',s:'La carne se pudre en horas. Necesitas el conservante más antiguo.',x:'El Na tiene 1 e⁻ de valencia y lo cede; el Cl tiene 7 y le falta 1. Se forman Na⁺ y Cl⁻ que se atraen 1 a 1.',u:'Conservar alimentos sin refrigerador.',
+ mol:{a:[['Na',60,60,'+'],['Cl',140,60,'−']],b:[],i:[[0,1]]}},
+{n:'Dióxido de carbono',f:{C:1,O:2},b:'c',e:'💨',v:'🍞',vl:'Panadería',s:'Quieres pan esponjoso. Fabrica el gas que infla la masa.',x:'El C tiene 4 e⁻ de valencia y cada O necesita 2: el C comparte 2 pares con cada O (dobles enlaces).',u:'Gas de la fermentación y la respiración; hace subir la masa.',
+ mol:{a:[['O',40,60],['C',100,60],['O',160,60]],b:[[0,1,2],[1,2,2]]}},
+{n:'Cal viva',f:{Ca:1,O:1},b:'i',e:'🧱',v:'🏠',vl:'Casas',s:'Tu aldea necesita muros. Hornea piedra caliza y obtén este polvo.',x:'El Ca cede sus 2 e⁻ de valencia (Ca²⁺) y el O los gana (O²⁻). Cargas iguales y opuestas: 1 a 1.',u:'Base del cemento y el mortero para construir.',
+ mol:{a:[['Ca',60,60,'2+'],['O',140,60,'2−']],b:[],i:[[0,1]]}},
+{n:'Metano',f:{C:1,H:4},b:'c',e:'🔥',v:'🍲',vl:'Cocina',s:'Se acaba la leña. Fabrica el gas combustible más simple.',x:'El C tiene 4 e⁻ de valencia y necesita 4 más; cada H aporta 1. Por eso 4 H.',u:'Combustible limpio (gas de biodigestor).',
+ mol:{a:[['C',100,60],['H',100,18],['H',100,102],['H',50,60],['H',150,60]],b:[[0,1,1],[0,2,1],[0,3,1],[0,4,1]]}},
+{n:'Hidróxido de sodio',f:{Na:1,O:1,H:1},b:'i',e:'🧼',v:'🛁',vl:'Jabonería',s:'Hay infecciones en la aldea. Necesitas la base fuerte para el jabón.',x:'El Na cede 1 e⁻ al grupo OH. Dentro del OH⁻ el O y el H comparten un par (covalente), pero Na⁺ y OH⁻ se unen por atracción iónica.',u:'Mezclado con grasa fabrica jabón: más higiene, menos enfermedades.',
+ mol:{a:[['Na',45,60,'+'],['O',112,60,'−'],['H',165,60]],b:[[1,2,1]],i:[[0,1]]}},
+{n:'Amoníaco',f:{N:1,H:3},b:'c',e:'🌫️',v:'🌾',vl:'Trigal',s:'El suelo está agotado. Fabrica el compuesto con nitrógeno.',x:'El N tiene 5 e⁻ de valencia y le faltan 3; cada H aporta 1. Por eso 3 H.',u:'Base de los fertilizantes: más cosechas.',
+ mol:{a:[['N',100,45],['H',55,95],['H',100,102],['H',145,95]],b:[[0,1,1],[0,2,1],[0,3,1]]}},
+{n:'Cloruro de potasio',f:{K:1,Cl:1},b:'i',e:'🧂',v:'🥔',vl:'Papal',s:'Las plantas crecen débiles. Dales potasio.',x:'El K cede 1 e⁻ y el Cl gana 1: se forman K⁺ y Cl⁻.',u:'Fertilizante para raíces y frutos fuertes.',
+ mol:{a:[['K',60,60,'+'],['Cl',140,60,'−']],b:[],i:[[0,1]]}},
+{n:'Sílice',f:{Si:1,O:2},b:'c',e:'🏖️',v:'🔭',vl:'Observatorio',s:'Quieres hacer vidrio para mirar las estrellas. Empieza por la arena.',x:'El Si tiene 4 e⁻ de valencia y cada O necesita 2: igual que el CO₂, con 2 dobles enlaces.',u:'Arena y cuarzo: materia prima del vidrio.',
+ mol:{a:[['O',40,60],['Si',100,60],['O',160,60]],b:[[0,1,2],[1,2,2]]}},
+{n:'Ácido clorhídrico',f:{H:1,Cl:1},b:'c',e:'⚗️',v:'🏭',vl:'Taller',s:'Necesitas limpiar minerales. Fabrica un ácido fuerte.',x:'El H necesita 1 e⁻ y el Cl necesita 1: comparten un solo par de electrones.',u:'Limpia metales y es el ácido de tu propio estómago.',
+ mol:{a:[['H',68,60],['Cl',135,60]],b:[[0,1,1]]}},
+{n:'Óxido de magnesio',f:{Mg:1,O:1},b:'i',e:'🔥',v:'⚒️',vl:'Herrería',s:'Necesitas un horno que resista fuego intenso para forjar armas. Fabrica el material refractario.',x:'El Mg cede 2 e⁻ de valencia (Mg²⁺) y el O gana 2 (O²⁻): 1 a 1.',u:'Ladrillos refractarios para la herrería: ¡ya puedes forjar mejores armas!',mol:{a:[['Mg',60,60,'2+'],['O',140,60,'2−']],b:[],i:[[0,1]]}},
+{n:'Cloruro de magnesio',f:{Mg:1,Cl:2},b:'i',e:'🧂',v:'🧀',vl:'Quesería',s:'Quieres cuajar la leche para conservar proteínas. Usa la sal que lo logra.',x:'El Mg cede 2 e⁻ y cada Cl gana 1: se forman Mg²⁺ y 2 Cl⁻.',u:'Cuaja la leche y el tofu: proteína que se conserva.',mol:{a:[['Mg',100,60,'2+'],['Cl',45,60,'−'],['Cl',155,60,'−']],b:[],i:[[0,1],[0,2]]}},
+{n:'Dióxido de azufre',f:{S:1,O:2},b:'c',e:'🌫️',v:'🍇',vl:'Bodega',s:'El vino y la fruta seca se echan a perder. Necesitas el gas que los conserva.',x:'El S tiene 6 e⁻ de valencia y cada O necesita 2: dos dobles enlaces covalentes, como el CO₂.',u:'Conserva vino y frutas secas (¡en pequeñas dosis!).',mol:{a:[['S',100,42],['O',55,90],['O',145,90]],b:[[0,1,2],[0,2,2]]}},
+{n:'Cloruro de calcio',f:{Ca:1,Cl:2},b:'i',e:'🧂',v:'🌽',vl:'Granero',s:'El grano se humedece y se pudre. Necesitas una sal que absorba la humedad.',x:'El Ca cede 2 e⁻ y cada Cl gana 1: Ca²⁺ y 2 Cl⁻.',u:'Seca el aire y protege el grano almacenado.',mol:{a:[['Ca',100,60,'2+'],['Cl',45,60,'−'],['Cl',155,60,'−']],b:[],i:[[0,1],[0,2]]}},
+{n:'Sulfuro de hidrógeno',f:{H:2,S:1},b:'c',e:'🥚',v:'⛏️',vl:'Mina',s:'Los mineros huelen huevo podrido en los túneles. Aprende a reconocer ese gas para ventilar a tiempo.',x:'El S tiene 6 e⁻ de valencia y le faltan 2; cada H aporta 1: 2 H por cada S.',u:'Su olor delata azufre en la mina: ¡ventila para proteger a los mineros!',mol:{a:[['S',100,42],['H',60,90],['H',140,90]],b:[[0,1,1],[0,2,1]]}},
+{n:'Peróxido de hidrógeno',f:{H:2,O:2},b:'c',e:'🩹',v:'🩹',vl:'Enfermería',s:'Los heridos se infectan. Necesitas un antiséptico que libere oxígeno al limpiar.',x:'Cada O tiene 6 e⁻ de valencia y necesita 2: comparte un par con el otro O y otro par con un H.',u:'Antiséptico: limpia heridas y reduce infecciones. ¡Nace la medicina de tu aldea!',mol:{a:[['H',30,45],['O',80,72],['O',130,72],['H',180,45]],b:[[0,1,1],[1,2,1],[2,3,1]]}},
+{n:'Etanol',f:{C:2,H:6,O:1},b:'c',e:'🧴',v:'🧴',vl:'Botica',s:'Necesitas desinfectar herramientas y manos, y disolver extractos de plantas medicinales.',x:'Cada C necesita 4 enlaces, el O 2 y cada H 1: dos C unidos, 5 H en los carbonos y 1 H en el O.',u:'Desinfectante y disolvente de medicinas; se obtiene fermentando azúcares.',mol:{a:[['C',58,60],['C',108,60],['O',154,60],['H',58,16],['H',58,104],['H',20,60],['H',108,16],['H',108,104],['H',182,94]],b:[[0,1,1],[1,2,1],[0,3,1],[0,4,1],[0,5,1],[1,6,1],[1,7,1],[2,8,1]]}},
+{n:'Ácido acético',f:{C:2,H:4,O:2},b:'c',e:'🥒',v:'🥒',vl:'Encurtidos',s:'Quieres conservar verduras sin sal y limpiar utensilios. Fabrica el ácido del vinagre.',x:'Un C lleva 3 H; el otro forma un doble enlace con un O y un enlace sencillo con otro O que lleva 1 H.',u:'Vinagre: conserva alimentos y limpia.',mol:{a:[['C',50,60],['C',100,60],['O',100,16],['O',150,60],['H',50,16],['H',50,104],['H',14,60],['H',182,94]],b:[[0,1,1],[1,2,2],[1,3,1],[0,4,1],[0,5,1],[0,6,1],[3,7,1]]}},
+{n:'Ácido sulfúrico',f:{H:2,S:1,O:4},b:'c',e:'🔋',v:'🔋',vl:'Baterías',s:'Quieres almacenar energía eléctrica. Fabrica el ácido de las baterías (¡con guantes y gafas!).',x:'El S (6 e⁻) forma 2 dobles enlaces con 2 O y 2 enlaces sencillos con 2 grupos O–H.',u:'Ácido de las baterías y de la industria de fertilizantes. Corrosivo: exige protección.',mol:{a:[['S',100,60],['O',100,16],['O',100,104],['O',56,60],['O',144,60],['H',22,60],['H',178,60]],b:[[0,1,2],[0,2,2],[0,3,1],[0,4,1],[3,5,1],[4,6,1]]}},
+{n:'Glucosa',f:{C:6,H:12,O:6},b:'c',e:'🍬',v:'🍬',vl:'Cocina de energía',s:'Tu pueblo necesita energía en la sangre: el azúcar que fabrican las plantas y queman las células. ¡Usa los botones ×2 y ×6 para armarla!',x:'C necesita 4 enlaces, O 2 y H 1: 6 C, 12 H y 6 O reparten sus electrones compartiéndolos (se dibuja solo el anillo, simplificado).',u:'Combustible de todas las células; el trigo y la papa la guardan como almidón.',mol:{a:[['O',100,20],['C',135,40],['C',135,80],['C',100,100],['C',65,80],['C',65,40]],b:[[0,1,1],[1,2,1],[2,3,1],[3,4,1],[4,5,1],[5,0,1]]}}];
+var i=0,pts=0,fl={},hs=0,done=0,fresh=false,dn={},mult=1,hap=70,lvl=0,streak=0,tmr=null;
+function $(x){return document.getElementById(x)}
+function sub(f){var o='';for(var k in f)o+=k+(f[k]>1?'<sub>'+f[k]+'</sub>':'');return o}
+function vill(){var h='';ORD.forEach(function(k){var m=M[k],d=dn[k];h+='<div class="vs'+(fresh&&k==newK?' pop':'')+'">'+(d?m.v:'🪨')+'<small>'+(d?m.vl:'?')+'</small></div>'});$('vg').innerHTML=h;
+var n=done;$('era').textContent='Aldea: '+(n<1?'🪨 Sin construcciones':n<3?'⛺ Campamento':n<6?'🛖 Aldea':n<9?'🏘️ Pueblo':n<15?'🏙️ Villa científica':n<20?'🌇 Ciudad en crecimiento':'🌆 ¡Ciudad de la Ciencia!')}
+function draw(){var h='';for(var k in EL)h+='<button class="el" onclick="add(\''+k+'\')"><b>'+k+'</b><small>Z '+EL[k][0]+' · val '+EL[k][3]+'</small><small>EN '+EL[k][1].toFixed(2)+'</small></button>';$('tbl').innerHTML=h;
+var m=M[i];$('mt').textContent='Misión: fabrica '+m.n;$('ms').textContent=m.s;$('lv').textContent=ERN[Math.min(3,Math.floor(done/5))]+' · '+(done%5+1)+'/5';hud();hs=0;refl();vill();mapUp()}
+function refl(){$('fl').innerHTML=sub(fl)||'<span style="font-size:14px;color:var(--mu)">Toca elementos para añadirlos…</span>';var z=0;for(var k in fl)z+=EL[k][0]*fl[k];$('zs').textContent=z?'Suma de Z = '+z:''}
+function add(k){fl[k]=(fl[k]||0)+mult;refl()}
+function cm(){mult=mult==1?2:mult==2?6:1;$('mb').textContent='×'+mult}
+function undo(){var ks=Object.keys(fl);if(!ks.length)return;var k=ks[ks.length-1];fl[k]-=mult;if(fl[k]<=0)delete fl[k];refl()}
+function say(t){var g=$('mg');g.style.display='block';g.innerHTML=t}
+function hint(){var f=M[i].f,ks=Object.keys(f),t=0;if(hs>=3){return}hs++;pts=Math.max(0,pts-3);hud();for(var k in f)t+=f[k];
+var H=['Pista 1: usa elementos con número atómico Z = '+ks.map(function(k){return EL[k][0]}).join(' y '),'Pista 2: son '+ks.map(function(k){return EL[k][2]+' ('+k+')'}).join(' y ')+'. Mira cuántos electrones de valencia tiene cada uno y cuántos le faltan para 8.','Pista 3: en total hay '+t+' átomos. ¡Usa la valencia para repartirlos!'];say(H.slice(0,hs).join('<br><br>'))}
+function mix(){var f=M[i].f,a=Object.keys(f),b=Object.keys(fl);if(!b.length){say('Primero añade elementos al matraz.');return}
+var same=a.length==b.length&&a.every(function(k){return fl[k]});var ok=same&&a.every(function(k){return fl[k]==f[k]});
+if(!ok){say(same?'⚖️ Los elementos son correctos, pero las cantidades no. Recuerda: cada átomo busca completar 8 electrones (regla del octeto). ¿Cuántos le faltan a cada uno?':'🔬 No ocurre ninguna reacción útil. Revisa qué elementos necesitas: ¿cuál es el producto que buscas?');return}
+pts+=10;hud();react()}
+function atoms(){var h='';for(var k in fl)for(var j=0;j<fl[k];j++)h+='<div class="at" style="background:'+EL[k][4]+';color:'+(k=='H'?'#1b1f24':'#fff')+'">'+k+'</div>';return h}
+function react(){$('game').style.display='none';var o=$('out');o.style.display='block';o.innerHTML='<div class="tc"><b>⚡ Reaccionando…</b></div><div class="swirl">'+atoms()+'</div>';setTimeout(result,1500)}
+function svg(m){var A=m.mol.a,s='<svg viewBox="0 0 200 120" width="100%" style="max-width:320px">';
+(m.mol.i||[]).forEach(function(p){s+='<line x1="'+A[p[0]][1]+'" y1="'+A[p[0]][2]+'" x2="'+A[p[1]][1]+'" y2="'+A[p[1]][2]+'" stroke="#888" stroke-width="2" stroke-dasharray="4 4"/>'});
+m.mol.b.forEach(function(b){var p=A[b[0]],q=A[b[1]],dx=q[1]-p[1],dy=q[2]-p[2],L=Math.hypot(dx,dy);for(var k=0;k<b[2];k++){var t=(k-(b[2]-1)/2)*6,ox=-dy/L*t,oy=dx/L*t;s+='<line x1="'+(p[1]+ox)+'" y1="'+(p[2]+oy)+'" x2="'+(q[1]+ox)+'" y2="'+(q[2]+oy)+'" stroke="#888" stroke-width="3"/>'}});
+A.forEach(function(a){var c=EL[a[0]];s+='<circle cx="'+a[1]+'" cy="'+a[2]+'" r="17" fill="'+c[4]+'"/><text x="'+a[1]+'" y="'+(a[2]+5)+'" text-anchor="middle" font-size="14" font-weight="700" fill="'+(a[0]=='H'?'#1b1f24':'#fff')+'">'+a[0]+'</text>';if(a[3])s+='<text x="'+(a[1]+16)+'" y="'+(a[2]-14)+'" font-size="13" font-weight="700" fill="currentColor">'+a[3]+'</text>'});
+return s+'</svg>'}
+var st={a:0,h:0,d:0},WP=['🪨','🦴','🪓','🏹','🔱','⚔️'],
+EE=['🧔','🐗','🐺','🐻','🐅','🦏','🦣','🐊','🦖','🐲','🐘','🦅','🐍','🦂','🗿','🦬','🐆','🦇','🐙','🦕'],
+ENN=['Grog, el cavernario rival','Jabalí salvaje','Lobo hambriento','Oso de las cavernas','👑 Tigre dientes de sable','Rinoceronte lanudo','Mamut furioso','Cocodrilo gigante','Tiranosaurio','👑 Dragón del volcán','Elefante de guerra','Águila gigante','Serpiente colosal','Escorpión gigante','👑 Titán de piedra','Bisonte furioso','Pantera sombría','Murciélago gigante','Kraken del pantano','👑 Titán de los pantanos'],
+X=[{f:{H:2},b:'c'},{f:{O:2},b:'c'},{f:{Cl:2},b:'c'},{f:{N:2},b:'c'},{f:{Ca:1,Cl:2},b:'i'},{f:{Na:2,O:1},b:'i'},{f:{K:2,O:1},b:'i'},{f:{C:1,Cl:4},b:'c'},{f:{Si:1,H:4},b:'c'},{f:{Mg:1,S:1},b:'i'},{f:{C:1,S:2},b:'c'}],
+CR=[{e:'🍽️',n:'Hambruna',t:'Se acabó el pescado del río. Hay que cultivar para alimentar a todos.',at:8,need:6,dl:14},{e:'🥶',n:'Invierno crudo',t:'Hace un frío mortal. Necesitan una fuente de calor.',at:2,need:4,dl:8},{e:'🤒',n:'Epidemia',t:'La gente enferma por falta de higiene.',at:3,need:5,dl:9},{e:'🩸',n:'Heridas infectadas',t:'Las heridas se infectan y la gente no sana.',at:12,need:15,dl:19}],
+FS=[['🐟','Pesca',-1],['🥩','Ahumado',1],['🍞','Pan',2],['🌾','Trigal',6],['🥔','Papal',7],['🌽','Granero',13]],MS=[['🧼','Jabón',5],['🩹','Enfermería',15],['🧴','Botica',16]],
+ERAS=[[0,1,3,8,9],[4,2,10,5,12],[6,7,13,11,17],[15,16,14,18,19]],ERN=['🪨 Edad de Piedra','🔥 Edad del Fuego','🌾 Edad de la Agricultura','🧪 Edad de la Ciencia'],ORD=[].concat.apply([],[[0,1,3,8,9],[4,2,10,5,12],[6,7,13,11,17],[15,16,14,18,19]]),
+LK={a:10,h:6,d:3},php=0,ehp=0,fmax=0,cur=null,last=null,first=false,lastTop='',newK=-1,boss=false,rage=false;
+function hud(){$('sc').textContent='⭐'+pts+' 😊'+hap+' ⚔️'+st.a+' ❤️'+st.h+' 🛡️'+st.d}
+function maxHp(){return 40+st.h*10}function dmg(){return 10+st.a*4}function foeDmg(){return Math.max(4,10+lvl-st.d*2)+(boss?4:0)+(rage?3:0)}
+function pool(){var seen={},p=[],k,e;for(k in dn){p.push(M[k])}if(!dn[i])p.push(M[i]);p.forEach(function(m){for(e in m.f)seen[e]=1});return p.concat(X.filter(function(q){return Object.keys(q.f).every(function(k){return seen[k]})}))}
+function bar(v,m,c){return '<div style="height:8px;background:var(--bd);border-radius:5px;overflow:hidden"><i style="display:block;height:100%;width:'+Math.max(0,v/m*100)+'%;background:'+c+'"></i></div>'}
+function arena(pc,ec){return '<div class="arena"><div><div class="'+pc+'" style="font-size:42px">🧔<span style="font-size:26px">'+WP[st.a]+'</span></div><small>Tú ❤️ '+Math.max(0,php)+'/'+maxHp()+'</small>'+bar(php,maxHp(),'#3ddc97')+'</div><div style="flex:none;font-size:22px;padding:0 6px">⚔️</div><div><div class="'+ec+'" style="font-size:'+(boss?56:42)+'px">'+EE[lvl]+'</div><small>'+ENN[lvl]+' ❤️ '+Math.max(0,ehp)+'/'+fmax+'</small>'+bar(ehp,fmax,rage?'#ff2d2d':'#e5483c')+'</div></div>'}
+function result(){var m=M[i];boss=lvl%5==4;$('out').innerHTML='<div class="fade"><div class="big">'+m.e+'</div><div class="tc"><b>¡Nace '+m.n+'!</b> '+sub(m.f)+'</div><div class="tc" style="color:var(--mu);font-size:12px;margin-top:6px">Estructura molecular</div>'+svg(m)+'</div><div style="font-size:14px;margin:8px 0">🔬 <b>Por qué esa fórmula:</b> '+m.x+'<br><br>🏛️ <b>Uso:</b> '+m.u+'</div><div class="msg" style="display:block">'+(boss?'🚨 <b>¡JEFE!</b> ':'⚠️ ')+'Te bloquea el camino <b>'+ENN[lvl]+'</b>.'+(lvl>=5?' Desde ahora el combate tiene <b>tiempo límite</b> y ya no se muestra la valencia.':' Usa los electrones de valencia.')+' ¡No hay pistas!</div><div class="btns"><button class="b" onclick="fight()">⚔️ ¡A pelear!</button></div>'}
+function fight(){boss=lvl%5==4;php=maxHp();fmax=ehp=Math.round((20+8*lvl)*(boss?1.8:1));rage=false;streak=0;last=null;first=true;hud();round()}
+function startT(sec){clearInterval(tmr);var t=sec*10;tmr=setInterval(function(){t--;var b=$('tb');if(b)b.style.width=(t/(sec*10)*100)+'%';if(t<=0){clearInterval(tmr);hit('x')}},100)}
+function round(){var q;if(first){q=M[i];first=false}else{var p=pool();do{q=p[Math.floor(Math.random()*p.length)]}while(q===last&&p.length>1)}last=cur=q;
+var els=Object.keys(q.f).map(function(k){return lvl<5?k+' ('+EL[k][3]+' e⁻ de valencia)':k}).join(' y '),sec=lvl>=5?(boss?12:20):0;
+$('out').style.display='block';$('out').innerHTML=arena('','')+(sec?'<div style="height:6px;background:var(--bd);border-radius:4px;margin-top:8px"><i id="tb" style="display:block;height:100%;width:100%;background:#e0951a;border-radius:4px"></i></div>':'')+'<div class="tc" style="margin:12px 0"><div style="font-size:34px;margin:6px 0"><b>'+sub(q.f)+'</b></div><div style="font-size:13px">'+els+'</div><div style="font-size:14px;margin-top:8px">¿Qué enlace predomina?'+(streak>1?' 🔥 Combo x'+streak:'')+'</div></div><div class="btns"><button class="b" onclick="hit(\'i\')">Iónico</button><button class="b" onclick="hit(\'c\')">Covalente</button></div>';if(sec)startT(sec)}
+function hit(x){clearInterval(tmr);var q=cur,ok=x==q.b,mx=0,mn=9,fd=foeDmg(),dd=0,extra='';for(var k in q.f){mx=Math.max(mx,EL[k][1]);mn=Math.min(mn,EL[k][1])}var d=(mx-mn).toFixed(2);
+if(ok){streak++;var mu=1+.25*Math.min(streak-1,4);dd=Math.round(dmg()*mu);ehp-=dd;pts+=5;if(streak>1)extra=' 🔥 Combo x'+mu.toFixed(2)+'.'}else{streak=0;php-=fd}
+if(boss&&!rage&&ehp>0&&ehp<=fmax/2){rage=true;extra+='<br>😡 <b>¡El jefe se enfurece!</b> Su daño aumenta.'}hud();
+var why='<b>'+sub(q.f)+'</b> es '+(q.b=='i'?'<b>iónico</b>':'<b>covalente</b>')+'. ΔEN = '+d+(q.b=='i'?' ≥ 1,7: un átomo cede electrones y el otro los gana.':' &lt; 1,7: los átomos comparten electrones (los de un mismo elemento siempre comparten).');
+var btn=ehp<=0?'<button class="b" style="width:100%" onclick="win()">🏆 Victoria ➜</button>':php<=0?'<button class="b" style="width:100%" onclick="lose()">💀 Derrota…</button>':'<button class="b" style="width:100%" onclick="round()">Siguiente ronda ➜</button>';
+$('out').innerHTML=arena(ok?'':'hurt',ok?'hurt':'')+'<div class="msg" style="display:block">'+(ok?'💥 ¡Golpe certero! −'+dd+' al enemigo (+5 ⭐).'+extra+' ':(x=='x'?'⏰ ¡Se acabó el tiempo! ':'🤕 ¡Fallaste! ')+'El enemigo te golpea −'+fd+'.'+extra+' ')+'<br><br>'+why+'</div><div class="btns">'+btn+'</div>'}
+function crises(){var m='';CR.forEach(function(c){if(!c.on&&!c.res&&done>=c.at){c.on=true;m+='<br>⚠️ <b>'+c.e+' '+c.n+':</b> '+c.t+' Solución: '+M[c.need].v+' '+M[c.need].vl+' (fabrica «'+M[c.need].n+'») antes de la misión '+c.dl+'.'}
+if(c.on&&!c.res){if(dn[c.need]){c.res=true;hap=Math.min(100,hap+20);m+='<br>✅ '+c.e+' '+c.n+' resuelta con '+M[c.need].v+' '+M[c.need].vl+'. 😊+20'}else if(done>=c.dl){c.res=true;hap=Math.max(0,hap-25);m+='<br>💔 '+c.e+' '+c.n+' golpeó la aldea. 😊−25'}}});return m}
+function win(){var m=M[i],r=Math.round((15+(boss?40:0))*(.5+hap/100));pts+=r;dn[i]=1;done++;newK=i;vill();newK=-1;var c=crises();lvl++;if(done%5==0&&done<M.length)c+='<br>🗺️ <b>¡Tu cavernícola avanza a la '+ERN[done/5]+'!</b>';hud();mapUp();shop('<div class="big">'+(boss?'👑':'🏆')+'</div><div class="tc"><b>¡Venciste a '+ENN[lvl-1]+'!</b> +'+r+' ⭐'+(boss?' (botín de jefe)':'')+'<br>Tu aldea desbloquea: '+m.v+' '+m.vl+c+'</div>',true)}
+function lose(){shop('<div class="big">💀</div><div class="tc"><b>'+ENN[lvl]+' te venció.</b><br>Mejora a tu guerrero y repite el combate.</div>',false)}
+function shop(top,won){lastTop=top;var h='<div class="fade">'+top+'</div><div class="card" style="margin:10px 0 0"><b>⚒️ Taller del guerrero</b> <span style="color:var(--mu);font-size:12px">⭐ '+pts+'</span>';
+[['a','⚔️ Ataque','arma: '+WP[st.a]+' → '+(WP[st.a+1]||'máx')+' (+4 daño)'],['h','❤️ Vida','+10 de vida (más comida, más fuerza)'],['d','🛡️ Defensa','−2 al daño recibido']].forEach(function(r){var k=r[0],c=20+st[k]*10,un=dn[LK[k]],cap=un?5:2,mx=st[k]>=cap;h+='<div class="row" style="align-items:center;margin-top:8px;color:var(--tx)"><span>'+r[1]+' nv.'+st[k]+'<br><small style="color:var(--mu)">'+(!un&&mx?'🔒 Requiere '+M[LK[k]].v+' '+M[LK[k]].vl:r[2])+'</small></span><button class="b g" style="flex:none" '+(mx||pts<c?'disabled':'')+' onclick="up(\''+k+'\','+won+')">'+(mx?(un?'MAX':'🔒'):'⭐ '+c)+'</button></div>'});
+$('out').innerHTML=h+'</div><div class="btns"><button class="b" onclick="'+(won?'menu()':'fight()')+'">'+(won?(done>=M.length?'Terminar':'Elegir siguiente misión ➜'):'⚔️ Reintentar combate')+'</button></div>'}
+function up(k,w){var c=20+st[k]*10;if(pts<c||st[k]>=(dn[LK[k]]?5:2))return;pts-=c;st[k]++;hud();shop(lastTop,w)}
+function chips(a){return a.map(function(f){return (f[2]<0||dn[f[2]])?'<b>'+f[0]+f[1]+'</b>':'<span style="opacity:.35">'+f[0]+f[1]+'</span>'}).join(' → ')}
+function menu(){$('mg').style.display='none';if(done>=M.length){$('out').innerHTML='<div class="tc"><div class="big">🌆</div><b>¡Civilización reconstruida!</b><p>Venciste a todos los rivales y tu aldea es una ciudad de la ciencia. ⭐ '+pts+' · 😊 '+hap+'</p><button class="b" style="width:100%" onclick="location.reload()">Jugar de nuevo</button></div>';return}
+var ei=Math.floor(done/5),h='<div class="tc" style="font-size:15px"><b>'+ERN[ei]+' · '+(done%5)+'/5</b></div><div class="tc"><b>🏘️ Tu aldea · 😊 felicidad '+hap+'/100</b></div><div class="tc" style="font-size:13px;margin:6px 0">🍽️ Alimentación: '+chips(FS)+'<br>🏥 Medicina: '+chips(MS)+'</div>';CR.forEach(function(c){if(c.on&&!c.res)h+='<div class="msg" style="display:block">⏳ '+c.e+' <b>'+c.n+'</b>: construye '+M[c.need].v+' '+M[c.need].vl+' antes de la misión '+c.dl+' (llevas '+done+').</div>'});
+h+='<div style="margin:10px 0 4px;font-size:13px">Elige qué fabricar (🚨 = urgente):</div>';ERAS[ei].forEach(function(k){var m=M[k];if(!dn[k]){var u=CR.some(function(c){return c.on&&!c.res&&c.need==k});h+='<button class="b g" style="width:100%;margin:4px 0;text-align:left" onclick="pick('+k+')">'+m.e+' '+m.n+' → '+m.v+' '+m.vl+(u?' 🚨':'')+'</button>'}});$('out').innerHTML=h}
+function mapUp(){var mp=$('map'),e=Math.min(3,Math.floor(done/5));if(!mp.firstChild){var h='';ERN.forEach(function(n,k){h+='<div class="node" id="nd'+k+'"><i>'+n.split(' ')[0]+'</i>'+n.replace(/^\S+ /,'')+'<div class="dots"></div></div>'});mp.innerHTML=h+'<span id="wk">🧔</span>'}
+ERN.forEach(function(n,k){var nd=$('nd'+k),c=done>=(k+1)*5?'ok':(k==e?'on':'lk'),f=Math.max(0,Math.min(5,done-k*5)),d='';for(var j=0;j<5;j++)d+='<span class="'+(j<f?'f':'')+'"></span>';nd.className='node '+c;nd.lastChild.innerHTML=d});
+$('wk').style.left='calc('+(12.5+e*25)+'% - 13px)'}
+function pick(k){i=k;fl={};$('out').style.display='none';$('game').style.display='block';draw()}
+draw();
+</script>
+</body>
+</html>

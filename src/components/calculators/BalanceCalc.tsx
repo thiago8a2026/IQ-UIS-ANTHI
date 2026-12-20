@@ -1,7 +1,10 @@
 import React, { useMemo, useState } from 'react';
+import { ArrowLeftRight, Scale } from 'lucide-react';
 import { REACTION_PRESETS } from '../../data/antoineAndReactions';
+import { CALC_THEMES, CalcDisplay, CalculatorCard } from './CalculatorCard';
 
 type ConvCategory = 'presion' | 'temperatura' | 'energia' | 'masa-moles' | 'caudal';
+type BalanceToolFilter = 'todas' | 'conversor' | 'limitante';
 
 interface UnitDef {
   id: string;
@@ -45,6 +48,8 @@ function fmt(num: number): string {
 }
 
 export const BalanceCalc: React.FC = () => {
+  const [toolFilter, setToolFilter] = useState<BalanceToolFilter>('todas');
+
   // Unit converter state
   const [cat, setCat] = useState<ConvCategory>('presion');
   const [convValue, setConvValue] = useState('1');
@@ -72,6 +77,12 @@ export const BalanceCalc: React.FC = () => {
     }
   };
 
+  const clearConv = () => {
+    changeCategory('presion');
+    setConvValue('1');
+    setMolarMass('18.015');
+  };
+
   const convResult = useMemo(() => {
     const val = Number(convValue);
     if (Number.isNaN(val)) return { error: 'Ingresa un número válido.' };
@@ -93,7 +104,7 @@ export const BalanceCalc: React.FC = () => {
         if (u === 'kmol') return v * 1000;
         if (u === 'g') return v / mm;
         if (u === 'kg') return (v * 1000) / mm;
-        return (v * 453.59237) / mm; // lb
+        return (v * 453.59237) / mm;
       };
       const fromMol = (m: number, u: string) => {
         if (u === 'mol') return m;
@@ -118,6 +129,13 @@ export const BalanceCalc: React.FC = () => {
   const [inputMode, setInputMode] = useState<'mol' | 'g'>('g');
   const [amtA, setAmtA] = useState('100');
   const [amtB, setAmtB] = useState('30');
+
+  const clearStoich = () => {
+    setRxnId(REACTION_PRESETS[0].id);
+    setInputMode('g');
+    setAmtA('100');
+    setAmtB('30');
+  };
 
   const rxn = REACTION_PRESETS.find((r) => r.id === rxnId) ?? REACTION_PRESETS[0];
 
@@ -168,11 +186,6 @@ export const BalanceCalc: React.FC = () => {
     };
   }, [rxn, inputMode, amtA, amtB]);
 
-  const inputCls =
-    'w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm font-mono tabular-nums text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-[#00A859]';
-  const selectCls =
-    'w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs font-mono text-slate-800 dark:text-slate-200 focus:outline-none focus:border-[#00A859]';
-
   const currentUnitOptions = () => {
     if (cat === 'temperatura') {
       return [
@@ -195,275 +208,308 @@ export const BalanceCalc: React.FC = () => {
   };
 
   const options = currentUnitOptions();
+  const roseFocus = CALC_THEMES.rose.focusRing;
+  const emFocus = CALC_THEMES.emerald.focusRing;
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-      {/* Unit Converter */}
-      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-5">
-        <div>
-          <h3 className="text-lg font-display font-semibold text-slate-900 dark:text-slate-100">
-            Conversor de Unidades de Ingeniería
-          </h3>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Conversiones exactas para balances de materia, energía y transporte.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap gap-1 p-1 rounded-lg bg-slate-100 dark:bg-slate-800 w-fit">
-          {(
-            [
-              ['presion', 'Presión'],
-              ['temperatura', 'Temperatura'],
-              ['energia', 'Energía'],
-              ['masa-moles', 'Masa / Moles'],
-              ['caudal', 'Caudal'],
-            ] as [ConvCategory, string][]
-          ).map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => changeCategory(id)}
-              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                cat === id
-                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs'
-                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div className="space-y-1">
-            <label htmlFor="conv-val" className="text-xs font-medium text-slate-700 dark:text-slate-300">
-              Valor
-            </label>
-            <input
-              id="conv-val"
-              type="number"
-              step="any"
-              value={convValue}
-              onChange={(e) => setConvValue(e.target.value)}
-              className={inputCls}
-            />
-          </div>
-          <div className="space-y-1">
-            <label htmlFor="conv-from" className="text-xs font-medium text-slate-700 dark:text-slate-300">
-              De
-            </label>
-            <select
-              id="conv-from"
-              value={fromUnit}
-              onChange={(e) => setFromUnit(e.target.value)}
-              className={`${selectCls} h-[38px]`}
-            >
-              {options.map((u) => (
-                <option key={u.id} value={u.id}>
-                  {u.label}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="space-y-1">
-            <label htmlFor="conv-to" className="text-xs font-medium text-slate-700 dark:text-slate-300">
-              A
-            </label>
-            <select
-              id="conv-to"
-              value={toUnit}
-              onChange={(e) => setToUnit(e.target.value)}
-              className={`${selectCls} h-[38px]`}
-            >
-              {options.map((u) => (
-                <option key={u.id} value={u.id}>
-                  {u.label}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        {cat === 'masa-moles' && (
-          <div className="space-y-1 max-w-xs">
-            <label htmlFor="conv-mm" className="text-xs font-medium text-slate-700 dark:text-slate-300">
-              Masa molar (g/mol) · ej. H₂O = 18.015
-            </label>
-            <input
-              id="conv-mm"
-              type="number"
-              step="any"
-              value={molarMass}
-              onChange={(e) => setMolarMass(e.target.value)}
-              className={inputCls}
-            />
-          </div>
-        )}
-
-        <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 p-4">
-          {'error' in convResult ? (
-            <p className="text-xs text-rose-600 dark:text-rose-400">{convResult.error}</p>
-          ) : (
-            <div className="space-y-1">
-              <div className="flex items-baseline gap-2 font-mono tabular-nums">
-                <span className="text-3xl font-semibold text-slate-900 dark:text-slate-100">
-                  {fmt(convResult.value)}
-                </span>
-                <span className="text-sm font-medium text-emerald-700 dark:text-emerald-400">
-                  {toUnit}
-                </span>
-              </div>
-              <p className="text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400">
-                Referencia SI/base: {convResult.extra}
-              </p>
-            </div>
-          )}
-        </div>
+    <div className="space-y-4">
+      {/* Tool filter */}
+      <div className="flex flex-wrap items-center gap-2 text-xs">
+        <span className="text-slate-500 dark:text-slate-400">Herramientas:</span>
+        {(
+          [
+            ['todas', 'Ver todas (2)'],
+            ['conversor', 'B-01 · Conversor de Unidades'],
+            ['limitante', 'B-02 · Reactivo Limitante'],
+          ] as [BalanceToolFilter, string][]
+        ).map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            onClick={() => setToolFilter(id)}
+            className={`px-3 py-1 rounded-full border font-medium transition-colors cursor-pointer ${
+              toolFilter === id
+                ? id === 'limitante'
+                  ? 'border-emerald-500 bg-emerald-500/15 text-emerald-800 dark:text-emerald-300'
+                  : 'border-rose-500 bg-rose-500/15 text-rose-800 dark:text-rose-300'
+                : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
+            }`}
+          >
+            {label}
+          </button>
+        ))}
       </div>
 
-      {/* Limiting Reagent Calculator */}
-      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-5">
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <div>
-            <h3 className="text-lg font-display font-semibold text-slate-900 dark:text-slate-100">
-              Reactivo Limitante y en Exceso
-            </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 font-mono">
-              {rxn.equation}
-            </p>
-          </div>
-          <div className="flex items-center gap-1 p-1 rounded-lg bg-slate-100 dark:bg-slate-800">
-            {(['g', 'mol'] as const).map((m) => (
-              <button
-                key={m}
-                type="button"
-                onClick={() => setInputMode(m)}
-                className={`px-3 py-1 text-xs font-mono font-medium rounded-md cursor-pointer ${
-                  inputMode === m
-                    ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs'
-                    : 'text-slate-600 dark:text-slate-300'
-                }`}
-              >
-                {m === 'g' ? 'Gramos' : 'Moles'}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="space-y-1">
-          <label htmlFor="rxn-select" className="text-xs font-medium text-slate-700 dark:text-slate-300">
-            Reacción estequiométrica
-          </label>
-          <select
-            id="rxn-select"
-            value={rxnId}
-            onChange={(e) => setRxnId(e.target.value)}
-            className={`${selectCls} font-sans h-[38px]`}
+      <div className={`grid grid-cols-1 ${toolFilter === 'todas' ? 'lg:grid-cols-2' : 'max-w-2xl'} gap-6 items-start`}>
+        {/* B-01: Conversor de Unidades (Rose / Coral) */}
+        {(toolFilter === 'todas' || toolFilter === 'conversor') && (
+          <CalculatorCard
+            badge="B-01"
+            title="Conversor de Unidades de Ingeniería"
+            subtitle="Convierte presión, temperatura, energía, masa/moles y caudal con factores exactos SI."
+            icon={<ArrowLeftRight className="w-5 h-5" aria-hidden="true" />}
+            theme="rose"
+            onClear={clearConv}
           >
-            {REACTION_PRESETS.map((r) => (
-              <option key={r.id} value={r.id}>
-                {r.name} — {r.equation}
-              </option>
-            ))}
-          </select>
-        </div>
+            <div className="flex flex-wrap gap-1 p-1 rounded-lg bg-slate-100 dark:bg-slate-800/80 w-fit">
+              {(
+                [
+                  ['presion', 'Presión'],
+                  ['temperatura', 'Temperatura'],
+                  ['energia', 'Energía'],
+                  ['masa-moles', 'Masa / Moles'],
+                  ['caudal', 'Caudal'],
+                ] as [ConvCategory, string][]
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => changeCategory(id)}
+                  className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    cat === id
+                      ? CALC_THEMES.rose.activeBtn
+                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="space-y-1">
-            <label htmlFor="rxn-a" className="text-xs font-medium text-slate-700 dark:text-slate-300">
-              Alimentación {rxn.reactantA.name} ({inputMode})
-            </label>
-            <input
-              id="rxn-a"
-              type="number"
-              step="any"
-              value={amtA}
-              onChange={(e) => setAmtA(e.target.value)}
-              className={inputCls}
-            />
-            <span className="block text-[11px] font-mono text-slate-400">
-              PM = {rxn.reactantA.molarMass} g/mol
-            </span>
-          </div>
-          <div className="space-y-1">
-            <label htmlFor="rxn-b" className="text-xs font-medium text-slate-700 dark:text-slate-300">
-              Alimentación {rxn.reactantB.name} ({inputMode})
-            </label>
-            <input
-              id="rxn-b"
-              type="number"
-              step="any"
-              value={amtB}
-              onChange={(e) => setAmtB(e.target.value)}
-              className={inputCls}
-            />
-            <span className="block text-[11px] font-mono text-slate-400">
-              PM = {rxn.reactantB.molarMass} g/mol
-            </span>
-          </div>
-        </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="space-y-1">
+                <label htmlFor="conv-val" className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                  Valor
+                </label>
+                <div className={`flex items-center rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#172235] overflow-hidden focus-within:ring-2 ${roseFocus}`}>
+                  <input
+                    id="conv-val"
+                    type="number"
+                    step="any"
+                    value={convValue}
+                    onChange={(e) => setConvValue(e.target.value)}
+                    className="w-full min-w-0 bg-transparent px-3 py-2 text-sm font-mono tabular-nums text-slate-900 dark:text-slate-100 focus:outline-none"
+                  />
+                  <span className="border-l border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2 py-2 text-[11px] font-mono text-slate-600 dark:text-slate-300 shrink-0">
+                    {fromUnit}
+                  </span>
+                </div>
+              </div>
+              <div className="space-y-1">
+                <label htmlFor="conv-from" className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                  De
+                </label>
+                <select
+                  id="conv-from"
+                  value={fromUnit}
+                  onChange={(e) => setFromUnit(e.target.value)}
+                  className={`w-full h-[38px] rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[#172235] px-3 text-xs font-mono text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 ${roseFocus}`}
+                >
+                  {options.map((u) => (
+                    <option key={u.id} value={u.id}>
+                      {u.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="space-y-1">
+                <label htmlFor="conv-to" className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                  A
+                </label>
+                <select
+                  id="conv-to"
+                  value={toUnit}
+                  onChange={(e) => setToUnit(e.target.value)}
+                  className={`w-full h-[38px] rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[#172235] px-3 text-xs font-mono text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 ${roseFocus}`}
+                >
+                  {options.map((u) => (
+                    <option key={u.id} value={u.id}>
+                      {u.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
 
-        {'error' in stoich ? (
-          <p className="text-xs text-rose-600 dark:text-rose-400">{stoich.error}</p>
-        ) : (
-          <div className="space-y-4">
-            <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 p-4 flex flex-wrap items-center justify-between gap-4">
-              <div>
-                <span className="text-xs text-slate-500 dark:text-slate-400 block">
-                  Reactivo limitante
-                </span>
-                <span className="text-2xl font-display font-bold text-[#00A859] dark:text-emerald-400">
-                  {stoich.limitingName}
+            {cat === 'masa-moles' && (
+              <div className="space-y-1 max-w-xs">
+                <label htmlFor="conv-mm" className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                  Masa molar de la sustancia (ej. H₂O = 18.015)
+                </label>
+                <div className={`flex items-center rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#172235] overflow-hidden focus-within:ring-2 ${roseFocus}`}>
+                  <input
+                    id="conv-mm"
+                    type="number"
+                    step="any"
+                    value={molarMass}
+                    onChange={(e) => setMolarMass(e.target.value)}
+                    className="w-full min-w-0 bg-transparent px-3 py-2 text-sm font-mono tabular-nums text-slate-900 dark:text-slate-100 focus:outline-none"
+                  />
+                  <span className="border-l border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-2 text-xs font-mono text-slate-600 dark:text-slate-300 shrink-0">
+                    g/mol
+                  </span>
+                </div>
+              </div>
+            )}
+
+            <CalcDisplay
+              theme="rose"
+              equation={`${convValue || '0'} ${fromUnit} → ${toUnit}`}
+              value={'error' in convResult ? undefined : fmt(convResult.value)}
+              unit={'error' in convResult ? undefined : toUnit}
+              error={'error' in convResult ? convResult.error : undefined}
+              extra={
+                !('error' in convResult) ? (
+                  <span>Referencia SI/base: {convResult.extra}</span>
+                ) : undefined
+              }
+            />
+          </CalculatorCard>
+        )}
+
+        {/* B-02: Reactivo Limitante (Emerald / Masa y Estequiometría) */}
+        {(toolFilter === 'todas' || toolFilter === 'limitante') && (
+          <CalculatorCard
+            badge="B-02"
+            title="Reactivo Limitante y Estequiometría"
+            subtitle="Determina el reactivo limitante, porcentaje en exceso y balance de salida en moles y gramos."
+            icon={<Scale className="w-5 h-5" aria-hidden="true" />}
+            theme="emerald"
+            onClear={clearStoich}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="space-y-1 flex-1 min-w-[200px]">
+                <label htmlFor="rxn-select" className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                  Reacción balanceada
+                </label>
+                <select
+                  id="rxn-select"
+                  value={rxnId}
+                  onChange={(e) => setRxnId(e.target.value)}
+                  className={`w-full h-[38px] rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[#172235] px-3 text-xs text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 ${emFocus}`}
+                >
+                  {REACTION_PRESETS.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.name} — {r.equation}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="flex items-center gap-1 p-1 rounded-lg bg-slate-100 dark:bg-slate-800/80 self-end">
+                {(['g', 'mol'] as const).map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    onClick={() => setInputMode(m)}
+                    className={`px-3 py-1.5 text-xs font-mono font-semibold rounded-md cursor-pointer ${
+                      inputMode === m
+                        ? CALC_THEMES.emerald.activeBtn
+                        : 'text-slate-600 dark:text-slate-300'
+                    }`}
+                  >
+                    {m === 'g' ? 'Gramos' : 'Moles'}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-1">
+                <label htmlFor="rxn-a" className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                  Alimentación {rxn.reactantA.name}
+                </label>
+                <div className={`flex items-center rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#172235] overflow-hidden focus-within:ring-2 ${emFocus}`}>
+                  <input
+                    id="rxn-a"
+                    type="number"
+                    step="any"
+                    value={amtA}
+                    onChange={(e) => setAmtA(e.target.value)}
+                    className="w-full min-w-0 bg-transparent px-3 py-2 text-sm font-mono tabular-nums text-slate-900 dark:text-slate-100 focus:outline-none"
+                  />
+                  <span className="border-l border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-2 text-xs font-mono text-slate-600 dark:text-slate-300">
+                    {inputMode}
+                  </span>
+                </div>
+                <span className="block text-[11px] font-mono text-slate-400">
+                  PM = {rxn.reactantA.molarMass} g/mol
                 </span>
               </div>
-              <div className="text-right">
-                <span className="text-xs text-slate-500 dark:text-slate-400 block">
-                  En exceso ({stoich.excessName})
-                </span>
-                <span className="text-xl font-mono font-semibold tabular-nums text-slate-900 dark:text-slate-100">
-                  {stoich.excessPct.toFixed(1)} %
+              <div className="space-y-1">
+                <label htmlFor="rxn-b" className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                  Alimentación {rxn.reactantB.name}
+                </label>
+                <div className={`flex items-center rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#172235] overflow-hidden focus-within:ring-2 ${emFocus}`}>
+                  <input
+                    id="rxn-b"
+                    type="number"
+                    step="any"
+                    value={amtB}
+                    onChange={(e) => setAmtB(e.target.value)}
+                    className="w-full min-w-0 bg-transparent px-3 py-2 text-sm font-mono tabular-nums text-slate-900 dark:text-slate-100 focus:outline-none"
+                  />
+                  <span className="border-l border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-2 text-xs font-mono text-slate-600 dark:text-slate-300">
+                    {inputMode}
+                  </span>
+                </div>
+                <span className="block text-[11px] font-mono text-slate-400">
+                  PM = {rxn.reactantB.molarMass} g/mol
                 </span>
               </div>
             </div>
 
-            <div className="overflow-x-auto">
-              <table className="w-full text-xs font-mono tabular-nums border-collapse">
-                <thead>
-                  <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 text-left">
-                    <th className="py-2 pr-3 font-sans font-medium">Especie</th>
-                    <th className="py-2 px-2 text-right font-sans font-medium">Moles salida</th>
-                    <th className="py-2 pl-2 text-right font-sans font-medium">Masa salida (g)</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800/70 text-slate-800 dark:text-slate-200">
-                  <tr>
-                    <td className="py-2 pr-3">{rxn.reactantA.name} (remanente)</td>
-                    <td className="py-2 px-2 text-right">{fmt(stoich.nARem)}</td>
-                    <td className="py-2 pl-2 text-right">{fmt(stoich.nARem * rxn.reactantA.molarMass)}</td>
-                  </tr>
-                  <tr>
-                    <td className="py-2 pr-3">{rxn.reactantB.name} (remanente)</td>
-                    <td className="py-2 px-2 text-right">{fmt(stoich.nBRem)}</td>
-                    <td className="py-2 pl-2 text-right">{fmt(stoich.nBRem * rxn.reactantB.molarMass)}</td>
-                  </tr>
-                  <tr className="font-semibold text-emerald-800 dark:text-emerald-300">
-                    <td className="py-2 pr-3">{rxn.productC.name} (producto)</td>
-                    <td className="py-2 px-2 text-right">{fmt(stoich.nCProd)}</td>
-                    <td className="py-2 pl-2 text-right">{fmt(stoich.nCProd * rxn.productC.molarMass)}</td>
-                  </tr>
-                  {rxn.productD && (
-                    <tr className="font-semibold text-emerald-800 dark:text-emerald-300">
-                      <td className="py-2 pr-3">{rxn.productD.name} (producto)</td>
-                      <td className="py-2 px-2 text-right">{fmt(stoich.nDProd)}</td>
-                      <td className="py-2 pl-2 text-right">{fmt(stoich.nDProd * rxn.productD.molarMass)}</td>
+            <CalcDisplay
+              theme="emerald"
+              equation={rxn.equation}
+              label={'error' in stoich ? undefined : 'Reactivo limitante'}
+              value={'error' in stoich ? undefined : stoich.limitingName}
+              unit={'error' in stoich ? undefined : `· ${stoich.excessName} en ${stoich.excessPct.toFixed(1)}% exceso`}
+              copyText={'error' in stoich ? undefined : `Limitante: ${stoich.limitingName} (${stoich.excessName} ${stoich.excessPct.toFixed(1)}% exceso)`}
+              error={'error' in stoich ? stoich.error : undefined}
+            />
+
+            {!('error' in stoich) && (
+              <div className="overflow-x-auto">
+                <table className="w-full text-xs font-mono tabular-nums border-collapse">
+                  <thead>
+                    <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 text-left">
+                      <th className="py-2 pr-3 font-sans font-medium">Especie</th>
+                      <th className="py-2 px-2 text-right font-sans font-medium">Moles salida</th>
+                      <th className="py-2 pl-2 text-right font-sans font-medium">Masa salida (g)</th>
                     </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800/70 text-slate-800 dark:text-slate-200">
+                    <tr>
+                      <td className="py-2 pr-3">{rxn.reactantA.name} (remanente)</td>
+                      <td className="py-2 px-2 text-right">{fmt(stoich.nARem)}</td>
+                      <td className="py-2 pl-2 text-right">{fmt(stoich.nARem * rxn.reactantA.molarMass)}</td>
+                    </tr>
+                    <tr>
+                      <td className="py-2 pr-3">{rxn.reactantB.name} (remanente)</td>
+                      <td className="py-2 px-2 text-right">{fmt(stoich.nBRem)}</td>
+                      <td className="py-2 pl-2 text-right">{fmt(stoich.nBRem * rxn.reactantB.molarMass)}</td>
+                    </tr>
+                    <tr className="font-semibold text-emerald-700 dark:text-emerald-300">
+                      <td className="py-2 pr-3">{rxn.productC.name} (producto)</td>
+                      <td className="py-2 px-2 text-right">{fmt(stoich.nCProd)}</td>
+                      <td className="py-2 pl-2 text-right">{fmt(stoich.nCProd * rxn.productC.molarMass)}</td>
+                    </tr>
+                    {rxn.productD && (
+                      <tr className="font-semibold text-emerald-700 dark:text-emerald-300">
+                        <td className="py-2 pr-3">{rxn.productD.name} (producto)</td>
+                        <td className="py-2 px-2 text-right">{fmt(stoich.nDProd)}</td>
+                        <td className="py-2 pl-2 text-right">{fmt(stoich.nDProd * rxn.productD.molarMass)}</td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </CalculatorCard>
         )}
       </div>
     </div>
   );
 };
+

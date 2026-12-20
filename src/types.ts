@@ -1,4 +1,4 @@
-export type AppTab = 'tabla' | 'calculadoras' | 'comunidad' | 'examenes' | 'simulador';
+export type AppTab = 'tabla' | 'calculadoras' | 'comunidad' | 'examenes' | 'simulador' | 'pensum' | 'mural' | 'juego';
 
 export type ElementCategory =
   | 'metal-alcalino'

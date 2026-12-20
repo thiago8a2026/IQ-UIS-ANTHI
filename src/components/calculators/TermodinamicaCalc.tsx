@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
-import { AlertCircle } from 'lucide-react';
+import { AlertCircle, Flame, Wind } from 'lucide-react';
 import { ANTOINE_PRESETS } from '../../data/antoineAndReactions';
+import { CALC_THEMES, CalcDisplay, CalculatorCard } from './CalculatorCard';
 
 const R_SI = 8.314462618; // Pa·m³/(mol·K)
 
@@ -9,6 +10,7 @@ type PressureUnit = 'atm' | 'bar' | 'kPa' | 'psi' | 'mmHg';
 type VolumeUnit = 'L' | 'm3' | 'mL' | 'ft3';
 type MolUnit = 'mol' | 'kmol' | 'lbmol';
 type TempUnit = 'K' | 'C' | 'F';
+type TermoToolFilter = 'todas' | 'gas' | 'antoine';
 
 const P_TO_PA: Record<PressureUnit, number> = {
   atm: 101325,
@@ -52,6 +54,8 @@ function fmt(num: number): string {
 }
 
 export const TermodinamicaCalc: React.FC = () => {
+  const [toolFilter, setToolFilter] = useState<TermoToolFilter>('todas');
+
   // Ideal Gas State
   const [unknown, setUnknown] = useState<GasUnknown>('P');
   const [pVal, setPVal] = useState('1');
@@ -62,6 +66,18 @@ export const TermodinamicaCalc: React.FC = () => {
   const [nUnit, setNUnit] = useState<MolUnit>('mol');
   const [tVal, setTVal] = useState('273.15');
   const [tUnit, setTUnit] = useState<TempUnit>('K');
+
+  const clearGas = () => {
+    setUnknown('P');
+    setPVal('1');
+    setPUnit('atm');
+    setVVal('22.414');
+    setVUnit('L');
+    setNVal('1');
+    setNUnit('mol');
+    setTVal('273.15');
+    setTUnit('K');
+  };
 
   const gasResult = useMemo(() => {
     const P = Number(pVal) * P_TO_PA[pUnit];
@@ -90,7 +106,6 @@ export const TermodinamicaCalc: React.FC = () => {
       const nMol = (P * V) / (R_SI * T);
       return { value: nMol / N_TO_MOL[nUnit], unit: nUnit, mol: nMol, formula: 'n = (P · V) / (R · T)' };
     }
-    // T
     if (Number.isNaN(P) || Number.isNaN(V) || Number.isNaN(n) || P <= 0 || V <= 0 || n <= 0) {
       return { error: 'P, V y n deben ser mayores que cero.' };
     }
@@ -120,6 +135,12 @@ export const TermodinamicaCalc: React.FC = () => {
     }
   };
 
+  const clearAntoine = () => {
+    selectPreset('agua');
+    setAntTC('60');
+    setAntOutUnit('kPa');
+  };
+
   const antoineResult = useMemo(() => {
     const A = Number(antA);
     const B = Number(antB);
@@ -136,7 +157,6 @@ export const TermodinamicaCalc: React.FC = () => {
     const pPa = pMmHg * P_TO_PA.mmHg;
     const outOfRange = activePreset ? T < activePreset.tMinC || T > activePreset.tMaxC : false;
 
-    // Curve points for SVG plot
     const tStart = activePreset ? activePreset.tMinC : Math.max(0, T - 40);
     const tEnd = activePreset ? activePreset.tMaxC : T + 40;
     const steps = 32;
@@ -162,20 +182,19 @@ export const TermodinamicaCalc: React.FC = () => {
     };
   }, [antA, antB, antC, antTC, antOutUnit, activePreset]);
 
-  const inputCls =
-    'w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm font-mono tabular-nums text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-[#00A859] disabled:bg-slate-100 dark:disabled:bg-slate-900 disabled:text-slate-400';
-  const selectCls =
-    'rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-2 text-xs font-mono text-slate-800 dark:text-slate-200 focus:outline-none focus:border-[#00A859]';
+  const cyanFocus = CALC_THEMES.cyan.focusRing;
+  const amberFocus = CALC_THEMES.amber.focusRing;
+  const baseInput =
+    'w-full min-w-0 bg-transparent px-3 py-2 text-sm font-mono tabular-nums text-slate-900 dark:text-slate-100 focus:outline-none disabled:text-slate-400';
 
-  // Build SVG path for Antoine curve
   const renderAntoineChart = () => {
     if ('error' in antoineResult || antoineResult.points.length < 2) return null;
     const w = 440;
-    const h = 160;
+    const h = 155;
     const padL = 48;
     const padR = 16;
     const padT = 16;
-    const padB = 28;
+    const padB = 26;
     const plotW = w - padL - padR;
     const plotH = h - padT - padB;
     const pts = antoineResult.points;
@@ -194,15 +213,14 @@ export const TermodinamicaCalc: React.FC = () => {
     const inPlotX = curT >= minT && curT <= maxT;
 
     return (
-      <div className="pt-2">
+      <div className="pt-1">
         <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 mb-1.5">
-          <span>Curva P_sat(T) en {antOutUnit}</span>
+          <span>Curva de saturación P_sat(T) en {antOutUnit}</span>
           <span className="font-mono tabular-nums">
             {minT} – {maxT} °C
           </span>
         </div>
         <svg viewBox={`0 0 ${w} ${h}`} className="w-full h-auto rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60">
-          {/* Grid lines */}
           {[0, 0.25, 0.5, 0.75, 1].map((frac) => {
             const y = padT + plotH * frac;
             const val = maxP * (1 - frac);
@@ -227,7 +245,7 @@ export const TermodinamicaCalc: React.FC = () => {
               </g>
             );
           })}
-          <path d={pathD} fill="none" stroke="#00A859" strokeWidth="2.5" strokeLinecap="round" />
+          <path d={pathD} fill="none" stroke="#F59E0B" strokeWidth="2.5" strokeLinecap="round" />
           {inPlotX && (
             <>
               <line
@@ -243,25 +261,16 @@ export const TermodinamicaCalc: React.FC = () => {
                 cx={sx(curT)}
                 cy={sy(antoineResult.pOut)}
                 r="4.5"
-                fill="#00A859"
+                fill="#F59E0B"
                 stroke="#ffffff"
                 strokeWidth="2"
               />
             </>
           )}
-          <text
-            x={padL}
-            y={h - 8}
-            className="fill-slate-500 dark:fill-slate-400 text-[9px] font-mono"
-          >
+          <text x={padL} y={h - 8} className="fill-slate-500 dark:fill-slate-400 text-[9px] font-mono">
             {minT} °C
           </text>
-          <text
-            x={w - padR}
-            y={h - 8}
-            textAnchor="end"
-            className="fill-slate-500 dark:fill-slate-400 text-[9px] font-mono"
-          >
+          <text x={w - padR} y={h - 8} textAnchor="end" className="fill-slate-500 dark:fill-slate-400 text-[9px] font-mono">
             {maxT} °C
           </text>
         </svg>
@@ -270,319 +279,321 @@ export const TermodinamicaCalc: React.FC = () => {
   };
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-      {/* Ideal Gas Law */}
-      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-5">
-        <div>
-          <h3 className="text-lg font-display font-semibold text-slate-900 dark:text-slate-100">
-            Ley de Gas Ideal (PV = nRT)
-          </h3>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Selecciona la incógnita y ajusta unidades. Usa R = 8.31446 J/(mol·K).
-          </p>
-        </div>
-
-        <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-lg w-fit">
-          {(['P', 'V', 'n', 'T'] as GasUnknown[]).map((u) => (
-            <button
-              key={u}
-              type="button"
-              onClick={() => setUnknown(u)}
-              className={`px-3.5 py-1.5 text-xs font-mono font-semibold rounded-md transition-colors cursor-pointer ${
-                unknown === u
-                  ? 'bg-white dark:bg-slate-900 text-[#00A859] shadow-xs'
-                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-              }`}
-            >
-              Calcular {u}
-            </button>
-          ))}
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="space-y-1.5">
-            <label htmlFor="gas-p" className="text-xs font-medium text-slate-700 dark:text-slate-300">
-              Presión (P) {unknown === 'P' && '· incógnita'}
-            </label>
-            <div className="flex gap-2">
-              <input
-                id="gas-p"
-                type="number"
-                step="any"
-                value={unknown === 'P' && 'value' in gasResult && gasResult.value !== undefined ? String(Number(gasResult.value.toPrecision(6))) : pVal}
-                disabled={unknown === 'P'}
-                onChange={(e) => setPVal(e.target.value)}
-                className={inputCls}
-              />
-              <select
-                aria-label="Unidad de presión"
-                value={pUnit}
-                onChange={(e) => setPUnit(e.target.value as PressureUnit)}
-                className={selectCls}
-              >
-                <option value="atm">atm</option>
-                <option value="bar">bar</option>
-                <option value="kPa">kPa</option>
-                <option value="psi">psi</option>
-                <option value="mmHg">mmHg</option>
-              </select>
-            </div>
-          </div>
-
-          <div className="space-y-1.5">
-            <label htmlFor="gas-v" className="text-xs font-medium text-slate-700 dark:text-slate-300">
-              Volumen (V) {unknown === 'V' && '· incógnita'}
-            </label>
-            <div className="flex gap-2">
-              <input
-                id="gas-v"
-                type="number"
-                step="any"
-                value={unknown === 'V' && 'value' in gasResult && gasResult.value !== undefined ? String(Number(gasResult.value.toPrecision(6))) : vVal}
-                disabled={unknown === 'V'}
-                onChange={(e) => setVVal(e.target.value)}
-                className={inputCls}
-              />
-              <select
-                aria-label="Unidad de volumen"
-                value={vUnit}
-                onChange={(e) => setVUnit(e.target.value as VolumeUnit)}
-                className={selectCls}
-              >
-                <option value="L">L</option>
-                <option value="m3">m³</option>
-                <option value="mL">mL</option>
-                <option value="ft3">ft³</option>
-              </select>
-            </div>
-          </div>
-
-          <div className="space-y-1.5">
-            <label htmlFor="gas-n" className="text-xs font-medium text-slate-700 dark:text-slate-300">
-              Moles (n) {unknown === 'n' && '· incógnita'}
-            </label>
-            <div className="flex gap-2">
-              <input
-                id="gas-n"
-                type="number"
-                step="any"
-                value={unknown === 'n' && 'value' in gasResult && gasResult.value !== undefined ? String(Number(gasResult.value.toPrecision(6))) : nVal}
-                disabled={unknown === 'n'}
-                onChange={(e) => setNVal(e.target.value)}
-                className={inputCls}
-              />
-              <select
-                aria-label="Unidad de cantidad de sustancia"
-                value={nUnit}
-                onChange={(e) => setNUnit(e.target.value as MolUnit)}
-                className={selectCls}
-              >
-                <option value="mol">mol</option>
-                <option value="kmol">kmol</option>
-                <option value="lbmol">lbmol</option>
-              </select>
-            </div>
-          </div>
-
-          <div className="space-y-1.5">
-            <label htmlFor="gas-t" className="text-xs font-medium text-slate-700 dark:text-slate-300">
-              Temperatura (T) {unknown === 'T' && '· incógnita'}
-            </label>
-            <div className="flex gap-2">
-              <input
-                id="gas-t"
-                type="number"
-                step="any"
-                value={unknown === 'T' && 'value' in gasResult && gasResult.value !== undefined ? String(Number(gasResult.value.toPrecision(6))) : tVal}
-                disabled={unknown === 'T'}
-                onChange={(e) => setTVal(e.target.value)}
-                className={inputCls}
-              />
-              <select
-                aria-label="Unidad de temperatura"
-                value={tUnit}
-                onChange={(e) => setTUnit(e.target.value as TempUnit)}
-                className={selectCls}
-              >
-                <option value="K">K</option>
-                <option value="C">°C</option>
-                <option value="F">°F</option>
-              </select>
-            </div>
-          </div>
-        </div>
-
-        {/* Result Box */}
-        <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 p-4">
-          {'error' in gasResult ? (
-            <p className="text-xs text-rose-600 dark:text-rose-400 inline-flex items-center gap-1.5">
-              <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>{gasResult.error}</span>
-            </p>
-          ) : (
-            <div className="space-y-1">
-              <div className="text-xs text-slate-500 dark:text-slate-400 font-mono">
-                {gasResult.formula}
-              </div>
-              <div className="flex items-baseline gap-2 font-mono tabular-nums">
-                <span className="text-3xl font-semibold text-slate-900 dark:text-slate-100">
-                  {fmt(gasResult.value)}
-                </span>
-                <span className="text-sm text-emerald-700 dark:text-emerald-400 font-medium">
-                  {gasResult.unit}
-                </span>
-              </div>
-            </div>
-          )}
-        </div>
+    <div className="space-y-4">
+      {/* Quick tool filter bar */}
+      <div className="flex flex-wrap items-center gap-2 text-xs">
+        <span className="text-slate-500 dark:text-slate-400">Herramientas:</span>
+        {(
+          [
+            ['todas', 'Ver todas (2)'],
+            ['gas', 'T-01 · Gases Ideales'],
+            ['antoine', 'T-02 · Presión de Vapor'],
+          ] as [TermoToolFilter, string][]
+        ).map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            onClick={() => setToolFilter(id)}
+            className={`px-3 py-1 rounded-full border font-medium transition-colors cursor-pointer ${
+              toolFilter === id
+                ? id === 'antoine'
+                  ? 'border-amber-500 bg-amber-500/15 text-amber-800 dark:text-amber-300'
+                  : 'border-cyan-500 bg-cyan-500/15 text-cyan-800 dark:text-cyan-300'
+                : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
+            }`}
+          >
+            {label}
+          </button>
+        ))}
       </div>
 
-      {/* Antoine Vapor Pressure */}
-      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-5">
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <div>
-            <h3 className="text-lg font-display font-semibold text-slate-900 dark:text-slate-100">
-              Ecuación de Antoine (Presión de Vapor)
-            </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 font-mono">
-              log₁₀(P_mmHg) = A − B / (T_°C + C)
-            </p>
-          </div>
-          <select
-            aria-label="Sustancia preset"
-            value={presetId}
-            onChange={(e) => selectPreset(e.target.value)}
-            className="rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-800 dark:text-slate-100 focus:outline-none focus:border-[#00A859]"
+      <div className={`grid grid-cols-1 ${toolFilter === 'todas' ? 'lg:grid-cols-2' : 'max-w-2xl'} gap-6 items-start`}>
+        {/* T-01: Ley de Gases Ideales (Cyan / Fluidos & Gases) */}
+        {(toolFilter === 'todas' || toolFilter === 'gas') && (
+          <CalculatorCard
+            badge="T-01"
+            title="Ley de Gases Ideales"
+            subtitle="Calcula presión, volumen específico/total, moles o temperatura con R = 8.31446 J/(mol·K)."
+            icon={<Wind className="w-5 h-5" aria-hidden="true" />}
+            theme="cyan"
+            onClear={clearGas}
           >
-            {ANTOINE_PRESETS.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name} ({p.formula})
-              </option>
-            ))}
-            <option value="custom">Personalizado</option>
-          </select>
-        </div>
+            <div className="flex flex-wrap items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800/80 rounded-lg w-fit">
+              {(['P', 'V', 'n', 'T'] as GasUnknown[]).map((u) => (
+                <button
+                  key={u}
+                  type="button"
+                  onClick={() => setUnknown(u)}
+                  className={`px-3.5 py-1.5 text-xs font-mono font-semibold rounded-md transition-colors cursor-pointer ${
+                    unknown === u
+                      ? CALC_THEMES.cyan.activeBtn
+                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                >
+                  Hallar {u}
+                </button>
+              ))}
+            </div>
 
-        <div className="grid grid-cols-3 gap-3">
-          <div className="space-y-1">
-            <label htmlFor="ant-a" className="text-xs text-slate-600 dark:text-slate-400">
-              A
-            </label>
-            <input
-              id="ant-a"
-              type="number"
-              step="any"
-              value={antA}
-              onChange={(e) => {
-                setPresetId('custom');
-                setAntA(e.target.value);
-              }}
-              className={inputCls}
-            />
-          </div>
-          <div className="space-y-1">
-            <label htmlFor="ant-b" className="text-xs text-slate-600 dark:text-slate-400">
-              B
-            </label>
-            <input
-              id="ant-b"
-              type="number"
-              step="any"
-              value={antB}
-              onChange={(e) => {
-                setPresetId('custom');
-                setAntB(e.target.value);
-              }}
-              className={inputCls}
-            />
-          </div>
-          <div className="space-y-1">
-            <label htmlFor="ant-c" className="text-xs text-slate-600 dark:text-slate-400">
-              C
-            </label>
-            <input
-              id="ant-c"
-              type="number"
-              step="any"
-              value={antC}
-              onChange={(e) => {
-                setPresetId('custom');
-                setAntC(e.target.value);
-              }}
-              className={inputCls}
-            />
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="space-y-1">
-            <label htmlFor="ant-t" className="text-xs font-medium text-slate-700 dark:text-slate-300">
-              Temperatura (°C)
-            </label>
-            <input
-              id="ant-t"
-              type="number"
-              step="any"
-              value={antTC}
-              onChange={(e) => setAntTC(e.target.value)}
-              className={inputCls}
-            />
-          </div>
-          <div className="space-y-1">
-            <label htmlFor="ant-unit" className="text-xs font-medium text-slate-700 dark:text-slate-300">
-              Unidad de salida
-            </label>
-            <select
-              id="ant-unit"
-              value={antOutUnit}
-              onChange={(e) => setAntOutUnit(e.target.value as PressureUnit)}
-              className={`${selectCls} w-full h-[38px]`}
-            >
-              <option value="kPa">kPa</option>
-              <option value="mmHg">mmHg</option>
-              <option value="bar">bar</option>
-              <option value="atm">atm</option>
-              <option value="psi">psi</option>
-            </select>
-          </div>
-        </div>
-
-        <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 p-4 space-y-2">
-          {'error' in antoineResult ? (
-            <p className="text-xs text-rose-600 dark:text-rose-400">{antoineResult.error}</p>
-          ) : (
-            <>
-              <div className="flex items-baseline gap-2 font-mono tabular-nums">
-                <span className="text-3xl font-semibold text-slate-900 dark:text-slate-100">
-                  {fmt(antoineResult.pOut)}
-                </span>
-                <span className="text-sm text-emerald-700 dark:text-emerald-400 font-medium">
-                  {antOutUnit}
-                </span>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <label htmlFor="gas-p" className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                  Presión (P) {unknown === 'P' && <span className={CALC_THEMES.cyan.accentText}>· incógnita</span>}
+                </label>
+                <div className={`flex items-center rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#172235] overflow-hidden focus-within:ring-2 ${cyanFocus}`}>
+                  <input
+                    id="gas-p"
+                    type="number"
+                    step="any"
+                    value={unknown === 'P' && 'value' in gasResult && gasResult.value !== undefined ? String(Number(gasResult.value.toPrecision(6))) : pVal}
+                    disabled={unknown === 'P'}
+                    onChange={(e) => setPVal(e.target.value)}
+                    className={baseInput}
+                  />
+                  <select
+                    aria-label="Unidad de presión"
+                    value={pUnit}
+                    onChange={(e) => setPUnit(e.target.value as PressureUnit)}
+                    className="border-l border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2 py-2 text-xs font-mono text-slate-700 dark:text-slate-200 focus:outline-none"
+                  >
+                    <option value="atm">atm</option>
+                    <option value="bar">bar</option>
+                    <option value="kPa">kPa</option>
+                    <option value="psi">psi</option>
+                    <option value="mmHg">mmHg</option>
+                  </select>
+                </div>
               </div>
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400">
-                <span>{fmt(antoineResult.pMmHg)} mmHg</span>
-                <span aria-hidden="true">·</span>
-                <span>{fmt(antoineResult.pKpa)} kPa</span>
-                <span aria-hidden="true">·</span>
-                <span>{fmt(antoineResult.pBar)} bar</span>
-                <span aria-hidden="true">·</span>
-                <span>{fmt(antoineResult.pAtm)} atm</span>
+
+              <div className="space-y-1.5">
+                <label htmlFor="gas-v" className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                  Volumen (V) {unknown === 'V' && <span className={CALC_THEMES.cyan.accentText}>· incógnita</span>}
+                </label>
+                <div className={`flex items-center rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#172235] overflow-hidden focus-within:ring-2 ${cyanFocus}`}>
+                  <input
+                    id="gas-v"
+                    type="number"
+                    step="any"
+                    value={unknown === 'V' && 'value' in gasResult && gasResult.value !== undefined ? String(Number(gasResult.value.toPrecision(6))) : vVal}
+                    disabled={unknown === 'V'}
+                    onChange={(e) => setVVal(e.target.value)}
+                    className={baseInput}
+                  />
+                  <select
+                    aria-label="Unidad de volumen"
+                    value={vUnit}
+                    onChange={(e) => setVUnit(e.target.value as VolumeUnit)}
+                    className="border-l border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2 py-2 text-xs font-mono text-slate-700 dark:text-slate-200 focus:outline-none"
+                  >
+                    <option value="L">L</option>
+                    <option value="m3">m³</option>
+                    <option value="mL">mL</option>
+                    <option value="ft3">ft³</option>
+                  </select>
+                </div>
               </div>
-              {antoineResult.outOfRange && activePreset && (
-                <p className="text-xs text-amber-700 dark:text-amber-400 pt-1 inline-flex items-center gap-1.5">
-                  <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                  <span>
-                    Fuera del rango recomendado para {activePreset.name}: {activePreset.unitNote}.
+
+              <div className="space-y-1.5">
+                <label htmlFor="gas-n" className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                  Cantidad de sustancia (n) {unknown === 'n' && <span className={CALC_THEMES.cyan.accentText}>· incógnita</span>}
+                </label>
+                <div className={`flex items-center rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#172235] overflow-hidden focus-within:ring-2 ${cyanFocus}`}>
+                  <input
+                    id="gas-n"
+                    type="number"
+                    step="any"
+                    value={unknown === 'n' && 'value' in gasResult && gasResult.value !== undefined ? String(Number(gasResult.value.toPrecision(6))) : nVal}
+                    disabled={unknown === 'n'}
+                    onChange={(e) => setNVal(e.target.value)}
+                    className={baseInput}
+                  />
+                  <select
+                    aria-label="Unidad de cantidad de sustancia"
+                    value={nUnit}
+                    onChange={(e) => setNUnit(e.target.value as MolUnit)}
+                    className="border-l border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2 py-2 text-xs font-mono text-slate-700 dark:text-slate-200 focus:outline-none"
+                  >
+                    <option value="mol">mol</option>
+                    <option value="kmol">kmol</option>
+                    <option value="lbmol">lbmol</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="gas-t" className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                  Temperatura (T) {unknown === 'T' && <span className={CALC_THEMES.cyan.accentText}>· incógnita</span>}
+                </label>
+                <div className={`flex items-center rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#172235] overflow-hidden focus-within:ring-2 ${cyanFocus}`}>
+                  <input
+                    id="gas-t"
+                    type="number"
+                    step="any"
+                    value={unknown === 'T' && 'value' in gasResult && gasResult.value !== undefined ? String(Number(gasResult.value.toPrecision(6))) : tVal}
+                    disabled={unknown === 'T'}
+                    onChange={(e) => setTVal(e.target.value)}
+                    className={baseInput}
+                  />
+                  <select
+                    aria-label="Unidad de temperatura"
+                    value={tUnit}
+                    onChange={(e) => setTUnit(e.target.value as TempUnit)}
+                    className="border-l border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2 py-2 text-xs font-mono text-slate-700 dark:text-slate-200 focus:outline-none"
+                  >
+                    <option value="K">K</option>
+                    <option value="C">°C</option>
+                    <option value="F">°F</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <CalcDisplay
+              theme="cyan"
+              equation={'error' in gasResult ? 'PV = nRT' : gasResult.formula}
+              value={'error' in gasResult ? undefined : fmt(gasResult.value)}
+              unit={'error' in gasResult ? undefined : gasResult.unit === 'm3' ? 'm³' : gasResult.unit === 'ft3' ? 'ft³' : gasResult.unit}
+              error={'error' in gasResult ? gasResult.error : undefined}
+              extra={
+                !('error' in gasResult) ? (
+                  <span className="font-mono text-slate-400">R = 8.31446 J/(mol·K)</span>
+                ) : undefined
+              }
+            />
+          </CalculatorCard>
+        )}
+
+        {/* T-02: Presión de Vapor — Ecuación de Antoine (Amber / Calor y Cambio de Fase) */}
+        {(toolFilter === 'todas' || toolFilter === 'antoine') && (
+          <CalculatorCard
+            badge="T-02"
+            title="Presión de Vapor (Antoine)"
+            subtitle="Estima presión de saturación y grafica la curva P_sat(T) usando constantes de referencia NIST."
+            icon={<Flame className="w-5 h-5" aria-hidden="true" />}
+            theme="amber"
+            onClear={clearAntoine}
+          >
+            <div className="space-y-1.5">
+              <label htmlFor="ant-preset" className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                Sustancia pura (preset)
+              </label>
+              <select
+                id="ant-preset"
+                value={presetId}
+                onChange={(e) => selectPreset(e.target.value)}
+                className={`w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[#172235] px-3 py-2 text-xs font-medium text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 ${amberFocus}`}
+              >
+                {ANTOINE_PRESETS.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name} ({p.formula}) · {p.unitNote}
+                  </option>
+                ))}
+                <option value="custom">Personalizado (editar A, B, C)</option>
+              </select>
+            </div>
+
+            <div className="grid grid-cols-3 gap-3">
+              {(
+                [
+                  ['ant-a', 'Constante A', antA, setAntA],
+                  ['ant-b', 'Constante B', antB, setAntB],
+                  ['ant-c', 'Constante C', antC, setAntC],
+                ] as const
+              ).map(([id, label, val, setter]) => (
+                <div key={id} className="space-y-1">
+                  <label htmlFor={id} className="text-xs text-slate-600 dark:text-slate-400">
+                    {label}
+                  </label>
+                  <input
+                    id={id}
+                    type="number"
+                    step="any"
+                    value={val}
+                    onChange={(e) => {
+                      setPresetId('custom');
+                      setter(e.target.value);
+                    }}
+                    className={`w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#172235] px-3 py-2 text-sm font-mono tabular-nums text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 ${amberFocus}`}
+                  />
+                </div>
+              ))}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <label htmlFor="ant-t" className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                  Temperatura de operación
+                </label>
+                <div className={`flex items-center rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#172235] overflow-hidden focus-within:ring-2 ${amberFocus}`}>
+                  <input
+                    id="ant-t"
+                    type="number"
+                    step="any"
+                    value={antTC}
+                    onChange={(e) => setAntTC(e.target.value)}
+                    className={baseInput}
+                  />
+                  <span className="border-l border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs font-mono text-slate-600 dark:text-slate-300">
+                    °C
                   </span>
-                </p>
-              )}
-            </>
-          )}
-        </div>
+                </div>
+              </div>
 
-        {renderAntoineChart()}
+              <div className="space-y-1.5">
+                <label htmlFor="ant-unit" className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                  Unidad de salida
+                </label>
+                <select
+                  id="ant-unit"
+                  value={antOutUnit}
+                  onChange={(e) => setAntOutUnit(e.target.value as PressureUnit)}
+                  className={`w-full h-[38px] rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[#172235] px-3 text-xs font-mono text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 ${amberFocus}`}
+                >
+                  <option value="kPa">kPa</option>
+                  <option value="mmHg">mmHg</option>
+                  <option value="bar">bar</option>
+                  <option value="atm">atm</option>
+                  <option value="psi">psi</option>
+                </select>
+              </div>
+            </div>
+
+            <CalcDisplay
+              theme="amber"
+              equation="log₁₀(P_mmHg) = A − B / (T_°C + C)"
+              value={'error' in antoineResult ? undefined : fmt(antoineResult.pOut)}
+              unit={'error' in antoineResult ? undefined : antOutUnit}
+              error={'error' in antoineResult ? antoineResult.error : undefined}
+              extra={
+                !('error' in antoineResult) ? (
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 tabular-nums">
+                      <span>{fmt(antoineResult.pMmHg)} mmHg</span>
+                      <span>·</span>
+                      <span>{fmt(antoineResult.pKpa)} kPa</span>
+                      <span>·</span>
+                      <span>{fmt(antoineResult.pBar)} bar</span>
+                      <span>·</span>
+                      <span>{fmt(antoineResult.pAtm)} atm</span>
+                    </div>
+                    {antoineResult.outOfRange && activePreset && (
+                      <p className="text-amber-300 font-sans inline-flex items-center gap-1 pt-0.5">
+                        <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                        <span>
+                          Fuera del rango recomendado para {activePreset.name}: {activePreset.unitNote}.
+                        </span>
+                      </p>
+                    )}
+                  </div>
+                ) : undefined
+              }
+            />
+
+            {renderAntoineChart()}
+          </CalculatorCard>
+        )}
       </div>
     </div>
   );
 };
+

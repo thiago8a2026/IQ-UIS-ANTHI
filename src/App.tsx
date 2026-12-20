@@ -9,8 +9,11 @@ import { PeriodicTableModule } from './components/PeriodicTableModule';
 import { DashboardRightDeck } from './components/DashboardRightDeck';
 import { CalculatorToolbox } from './components/calculators/CalculatorToolbox';
 import { PromedioSimulador } from './components/calculators/PromedioSimulador';
+import { PensumNotasModule } from './components/PensumNotasModule';
+import { MuralSemestreModule } from './components/MuralSemestreModule';
 import { CommunityModule } from './components/CommunityModule';
 import { ExamsModule } from './components/ExamsModule';
+import { ScienceGameTab } from './components/ScienceGameTab';
 import { AuthModal } from './components/AuthModal';
 import { ProfileModal } from './components/ProfileModal';
 import { PWAInstallButton } from './components/PWAInstallButton';
@@ -23,7 +26,10 @@ function parseHashTab(): AppTab {
     hash === 'calculadoras' ||
     hash === 'comunidad' ||
     hash === 'examenes' ||
-    hash === 'simulador'
+    hash === 'simulador' ||
+    hash === 'pensum' ||
+    hash === 'mural' ||
+    hash === 'juego'
   ) {
     return hash;
   }
@@ -89,6 +95,16 @@ const Shell: React.FC = () => {
       subtitle:
         'Calcula el acumulado por cortes, nota necesaria para aprobar o mejorar tu promedio ponderado en escala 0.0 – 5.0.',
     },
+    pensum: {
+      title: 'Pensum y Notas (UIS)',
+      subtitle:
+        'Seguimiento por semestres (1 a 10), promedio ponderado por créditos y notas de referencia de semestres superiores.',
+    },
+    mural: {
+      title: 'Mural por Semestre',
+      subtitle:
+        'Comparte material de estudio, metodología de evaluación, preguntas y colaboración académica en hilos.',
+    },
     comunidad: {
       title: 'Comunidad de mentoría IQ UIS',
       subtitle:
@@ -98,6 +114,11 @@ const Shell: React.FC = () => {
       title: 'Banco de exámenes y guías',
       subtitle:
         'Parciales, quizzes, resúmenes y guías de laboratorio revisados por moderación antes de publicarse.',
+    },
+    juego: {
+      title: 'Reino de la Ciencia',
+      subtitle:
+        'Juego educativo interactivo: combina elementos, domina enlaces iónicos y covalentes y haz evolucionar tu aldea.',
     },
   };
 
@@ -219,6 +240,10 @@ const Shell: React.FC = () => {
 
         {activeTab === 'simulador' && <PromedioSimulador />}
 
+        {activeTab === 'pensum' && <PensumNotasModule />}
+
+        {activeTab === 'mural' && <MuralSemestreModule />}
+
         {activeTab === 'comunidad' && (
           <CommunityModule
             elementFilter={elementFilter}
@@ -234,6 +259,8 @@ const Shell: React.FC = () => {
             onRequireAuth={() => setShowAuthModal(true)}
           />
         )}
+
+        {activeTab === 'juego' && <ScienceGameTab dark={dark} />}
       </main>
 
       {/* Clean Footer featuring the 3D Logo */}
